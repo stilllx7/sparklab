@@ -62,6 +62,25 @@
   .spacer{flex:1}
   .stage{flex:1;min-width:0;position:relative}
   .frame{width:100%;height:100%;border:none;background:var(--bg);display:block}
+  .install-help{
+    position:fixed;inset:0;background:rgba(20,16,12,.45);
+    display:flex;align-items:center;justify-content:center;padding:20px;z-index:20;
+  }
+  .install-card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    max-width:340px;width:100%;padding:20px 22px;
+    box-shadow:0 18px 50px rgba(0,0,0,.3);
+  }
+  .install-card h3{margin:0 0 8px;font-size:18px}
+  .install-card ol{margin:6px 0 0;padding-left:20px}
+  .install-card li{font-size:14px;line-height:1.9}
+  .install-card .tip{color:var(--muted);font-size:12px;margin:10px 0 0;line-height:1.6}
+  .install-ok{
+    margin-top:14px;width:100%;
+    background:var(--accent);color:#fff;border:none;border-radius:999px;
+    padding:8px 0;font:inherit;font-size:14px;cursor:pointer;
+  }
+  html[data-theme="dark"] .install-ok{color:#1b1916}
   @media (max-width:600px){
     .shell{flex-direction:column-reverse}
     .rail{
@@ -80,12 +99,21 @@
     <button class="rail-btn active" type="button" data-tool="journal" title="每日一问" aria-label="每日一问">📝</button>
     <button class="rail-btn" type="button" data-tool="ledger" title="极简记账" aria-label="极简记账">💰</button>
     <div class="spacer"></div>
+    <button id="installBtn" class="rail-btn" type="button" title="添加到桌面" aria-label="添加到桌面">＋</button>
     <button id="themeBtn" class="rail-btn" type="button" title="切换深色 / 浅色模式" aria-label="切换深色 / 浅色模式">🌙</button>
   </aside>
   <main class="stage">
     <iframe id="frameJournal" class="frame" src="./daily-journal/index.html" title="每日一问"></iframe>
     <iframe id="frameLedger" class="frame" src="./expense-tracker/index.html" title="极简记账" hidden></iframe>
   </main>
+</div>
+
+<div id="installHelp" class="install-help" hidden>
+  <div class="install-card" role="dialog" aria-modal="true">
+    <h3>添加到桌面</h3>
+    <div id="installHelpBody"></div>
+    <button id="installHelpClose" class="install-ok" type="button">知道了</button>
+  </div>
 </div>
 
 <script>
@@ -153,6 +181,58 @@
         theme = ev.newValue;
         applyTheme();
       }
+    });
+
+    // 添加到桌面
+    let deferredPrompt = null;
+    function isStandalone() {
+      return (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true;
+    }
+    function isIOS() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function showInstallHelp() {
+      const body = $('installHelpBody');
+      if (isIOS()) {
+        body.innerHTML = '<ol>' +
+          '<li>长按页面或地址栏里的网址</li>' +
+          '<li>点「分享」</li>' +
+          '<li>往下滑，点「添加到主屏幕」</li>' +
+          '<li>点右上角「添加」</li>' +
+          '</ol><p class="tip">这是 iPhone 系统限制，网页没法自己弹出安装框。<br>加好后请固定从桌面图标打开；Safari 标签页里的记录和图标里的不互通。</p>';
+      } else {
+        body.innerHTML = '<ol>' +
+          '<li>点浏览器菜单（⋮ 或 …）</li>' +
+          '<li>找「添加到主屏幕」「添加到桌面」或「安装应用」</li>' +
+          '</ol><p class="tip">有的浏览器不支持网页直接弹出安装，只能从菜单里找。</p>';
+      }
+      $('installHelp').hidden = false;
+    }
+    window.addEventListener('beforeinstallprompt', (ev) => {
+      ev.preventDefault();
+      deferredPrompt = ev;
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      $('installBtn').hidden = true;
+    });
+    if (isStandalone()) $('installBtn').hidden = true;
+    $('installBtn').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        const p = deferredPrompt;
+        deferredPrompt = null;
+        try {
+          p.prompt();
+          const choice = await p.userChoice;
+          if (choice && choice.outcome === 'accepted') $('installBtn').hidden = true;
+        } catch (e) {}
+        return;
+      }
+      showInstallHelp();
+    });
+    $('installHelpClose').addEventListener('click', () => { $('installHelp').hidden = true; });
+    $('installHelp').addEventListener('click', (ev) => {
+      if (ev.target === $('installHelp')) $('installHelp').hidden = true;
     });
 
     document.documentElement.setAttribute('data-theme', theme);
