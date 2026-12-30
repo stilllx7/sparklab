@@ -100,6 +100,7 @@
     <div class="logo" title="SparkLab">✦</div>
     <button class="rail-btn active" type="button" data-tool="journal" title="每日一问" aria-label="每日一问">📝</button>
     <button class="rail-btn" type="button" data-tool="ledger" title="极简记账" aria-label="极简记账">💰</button>
+    <button class="rail-btn" type="button" data-tool="sign" title="每日一签" aria-label="每日一签">🥠</button>
     <div class="spacer"></div>
     <button id="installBtn" class="rail-btn" type="button" title="添加到桌面" aria-label="添加到桌面">＋</button>
     <button id="themeBtn" class="rail-btn" type="button" title="切换深色 / 浅色模式" aria-label="切换深色 / 浅色模式">🌙</button>
@@ -108,6 +109,7 @@
   <main class="stage">
     <iframe id="frameJournal" class="frame" src="./daily-journal/index.html" title="每日一问"></iframe>
     <iframe id="frameLedger" class="frame" src="./expense-tracker/index.html" title="极简记账" hidden></iframe>
+    <iframe id="frameSign" class="frame" src="./daily-sign/index.html" title="每日一签" hidden></iframe>
   </main>
 </div>
 
@@ -124,7 +126,7 @@
     const $ = (id) => document.getElementById(id);
     const THEME_KEY = 'sparklab.theme';
     const TOOL_KEY = 'sparklab.activeTool';
-    const tools = { journal: 'frameJournal', ledger: 'frameLedger' };
+    const tools = { journal: 'frameJournal', ledger: 'frameLedger', sign: 'frameSign' };
     let theme = loadTheme();
     let active = 'journal';
     try {

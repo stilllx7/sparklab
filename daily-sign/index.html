@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>每日一签 · SparkLab</title>
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f6f2ea;
+    --card:#fffdf9;
+    --ink:#2b2926;
+    --muted:#8a8379;
+    --line:#e7e0d4;
+    --accent:#b85c38;
+    --accent-soft:#f4e4d8;
+    --field:#fff;
+    --on-accent:#fff;
+    --radius:16px;
+  }
+  html[data-theme="dark"]{
+    --bg:#1b1916;
+    --card:#25221e;
+    --ink:#e9e4da;
+    --muted:#9a9386;
+    --line:#3a352d;
+    --accent:#e0895f;
+    --accent-soft:#3a2a20;
+    --field:#1e1c19;
+    --on-accent:#1b1916;
+    color-scheme:dark;
+  }
+  [hidden]{display:none !important}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:720px;margin:0 auto;padding:40px 20px 80px}
+  header{position:relative;display:flex;flex-direction:column;gap:4px;margin-bottom:24px}
+  html.embedded header{display:none}
+  html.embedded .app{padding-top:28px}
+  .brand{font-size:12px;letter-spacing:.2em;color:var(--muted)}
+  h1{margin:0;font-size:28px;letter-spacing:.06em}
+  .date{color:var(--muted);font-size:15px}
+  .theme-btn{position:absolute;top:2px;right:0;padding:5px 9px;font-size:15px;line-height:1}
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+    box-shadow:0 4px 20px rgba(60,40,20,.05);
+  }
+
+  /* 抽签 */
+  .draw-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 0 8px;text-align:center}
+  .draw-icon{font-size:56px;line-height:1}
+  .draw-tip{color:var(--muted);font-size:14px;margin:0}
+  .primary-btn{
+    background:var(--accent);
+    color:var(--on-accent);
+    border:none;
+    border-radius:999px;
+    padding:8px 24px;
+    font-size:14px;
+    cursor:pointer;
+    transition:opacity .15s;
+  }
+  .primary-btn:hover{opacity:.88}
+  .primary-btn:disabled{opacity:.5;cursor:default}
+  .ghost-btn{
+    border:1px solid var(--line);
+    background:transparent;
+    border-radius:999px;
+    padding:6px 14px;
+    font-size:13px;
+    color:var(--muted);
+    cursor:pointer;
+    transition:color .15s,border-color .15s;
+  }
+  .ghost-btn:hover{color:var(--accent);border-color:var(--accent)}
+  .btn-sm{padding:4px 14px;font-size:13px}
+
+  .sign-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:13px;color:var(--muted)}
+  .sign-no{letter-spacing:.1em}
+  .sign-level{padding:2px 12px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+  .sign-level.lv-top{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .sign-level.lv-up{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+  .sign-level.lv-mid{background:transparent;color:var(--muted)}
+  .sign-level.lv-low{background:transparent;color:var(--muted);border-style:dashed}
+  .sign-verse{font-size:20px;font-weight:600;line-height:2;letter-spacing:.12em;text-align:center;padding:4px 0 14px}
+  .sign-reading{font-size:14px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .sign-reading .lab{color:var(--accent);font-size:12px;margin-right:8px}
+  .sign-row{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.9;margin-top:6px}
+  .sign-tag{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;margin-top:2px}
+  .sign-tag.yi{background:var(--accent);color:var(--on-accent)}
+  .sign-tag.ji{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .sign-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .sign-chip{border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:12px;color:var(--ink)}
+  .yi-row .sign-chip{background:var(--accent-soft);border-color:transparent}
+  .sign-actions{display:flex;justify-content:flex-end;margin-top:14px}
+  .fade-in{animation:fadeIn .45s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* 过去的签 */
+  .history{margin-top:40px}
+  .history h2{font-size:14px;letter-spacing:.2em;color:var(--muted);font-weight:500;margin:0 0 16px}
+  details.sign-h{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 18px;margin-bottom:12px;
+  }
+  details.sign-h summary{
+    cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;
+    font-size:14px;color:var(--ink);
+  }
+  details.sign-h summary::-webkit-details-marker{display:none}
+  details.sign-h summary::after{content:'▾';color:var(--muted);font-size:12px;margin-left:4px}
+  details.sign-h[open] summary::after{content:'▴'}
+  details.sign-h[open] summary{margin-bottom:12px}
+  .sign-h-date{flex:1;font-size:14px}
+  .sign-h-meta{font-size:12px;color:var(--muted);white-space:nowrap}
+  .empty{color:var(--muted);font-size:14px;padding:8px 2px}
+
+  /* 数据 */
+  .data-card{margin-top:28px;padding:20px 22px}
+  .data-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .section-title{font-size:14px;letter-spacing:.2em;color:var(--muted);font-weight:500;margin:0}
+  .exports{display:flex;gap:8px;flex-wrap:wrap}
+  .archive-bar{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding-top:12px;border-top:1px dashed var(--line);
+    font-size:13px;color:var(--muted);flex-wrap:wrap;
+  }
+  .archive-status{flex:1;min-width:180px}
+  .archive-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  @media (max-width:520px){
+    .app{padding:24px 14px 60px}
+    .card{padding:18px}
+    .sign-verse{font-size:18px}
+    h1{font-size:24px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">SparkLab</div>
+    <h1>每日一签</h1>
+    <div id="todayDate" class="date"></div>
+    <button id="themeBtn" class="ghost-btn theme-btn" type="button" title="切换深色 / 浅色模式" aria-label="切换深色 / 浅色模式">🌙</button>
+  </header>
+
+  <main>
+    <section id="drawCard" class="card"></section>
+
+    <section class="history">
+      <h2>过去的签</h2>
+      <div id="historyList"></div>
+    </section>
+
+    <section class="card data-card">
+      <div class="data-head">
+        <h2 class="section-title">数据</h2>
+        <div class="exports">
+          <button id="exportHtmlBtn" class="ghost-btn">导出网页 (.html)</button>
+          <button id="exportMdBtn" class="ghost-btn">导出 Markdown (.md)</button>
+          <button id="importBtn" class="ghost-btn">从文件恢复…</button>
+          <input id="importInput" type="file" accept=".html,.htm,.md,.txt,.json" hidden>
+        </div>
+      </div>
+      <div class="archive-bar">
+        <span id="archiveStatus" class="archive-status">自动存档到文件：未开启</span>
+        <span class="archive-actions">
+          <button id="archiveGrantBtn" class="ghost-btn" hidden>开启自动存档</button>
+          <button id="archivePickBtn" class="ghost-btn">选择存档文件…</button>
+          <button id="archiveStopBtn" class="ghost-btn" hidden>断开</button>
+        </span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const SIGNS = [
+    { level: '上上签', verse: ['云开见月明', '好风送舟行', '所求皆有应', '心事自轻盈'], reading: '压了很久的事，今天会松一口气。', yi: ['出门走走', '喝杯热的', '把好消息告诉人'], ji: ['瞎操心', '熬夜'] },
+    { level: '上签', verse: ['春水初生时', '新芽破土迟', '莫嫌今日慢', '来日自参差'], reading: '慢一点没关系，发芽都得等。', yi: ['做一件小事', '晒晒太阳'], ji: ['跟别人比进度'] },
+    { level: '中签', verse: ['路有三分岔', '心无一字经', '先停一停脚', '再问要去哪'], reading: '今天适合想清楚再动，别急着答“好”。', yi: ['写下来', '问清楚'], ji: ['冲动答应', '赶时间'] },
+    { level: '上上签', verse: ['灯前有旧友', '杯里是新茶', '一句闲话暖', '胜过万重花'], reading: '会有人跟你聊两句，接住它。', yi: ['回个消息', '约个饭'], ji: ['已读不回', '端着'] },
+    { level: '上签', verse: ['小舟虽不大', '载得一身闲', '两岸青山过', '不须借好风'], reading: '不靠运气也能走，照自己的节奏来。', yi: ['按计划做', '收好桌面'], ji: ['临时乱改主意'] },
+    { level: '中签', verse: ['夜深灯未熄', '事多心欲急', '先睡一觉去', '明朝路自直'], reading: '今天累是正常的，别硬扛。', yi: ['早睡', '关掉多余的标签页'], ji: ['连轴转', '深夜做重大决定'] },
+    { level: '下签', verse: ['此事未必成', '强求则更拧', '不如吃碗面', '明日再折腾'], reading: '今天不宜硬来，退一步海阔天空。', yi: ['摸鱼五分钟', '吃顿好的'], ji: ['死磕', '跟自己置气'] },
+    { level: '上上签', verse: ['好事忽然来', '门铃响两声', '莫疑是谁到', '开门便见晴'], reading: '有惊喜在路上，可能很小，但会让你笑一下。', yi: ['留意小事', '收快递'], ji: ['怀疑一切'] },
+    { level: '上签', verse: ['种子埋得深', '无人见它长', '一朝春雨落', '破土自生光'], reading: '你偷偷努力的事，会有回音。', yi: ['多坚持一天', '翻翻旧笔记'], ji: ['半途放弃'] },
+    { level: '中签', verse: ['言多必有失', '话少未必虚', '今日宜听讲', '三分让你赢'], reading: '今天少说两句，多吃两碗饭。', yi: ['听别人说', '点点头'], ji: ['抬杠', '抢话'] },
+    { level: '上签', verse: ['风来云散尽', '月出照归途', '迷路不要紧', '抬头即是路'], reading: '纠结的事，抬头看看就好。', yi: ['抬头看天', '散散步'], ji: ['一直低头刷手机'] },
+    { level: '上上签', verse: ['旧事终成酒', '新程正起帆', '前头风景好', '莫把旧船拴'], reading: '该翻篇的翻篇，前面真的更好。', yi: ['清理旧物', '放下旧纠结'], ji: ['翻旧账'] },
+    { level: '中签', verse: ['一分耕耘得', '一分不欠人', '急也急不来', '慢慢自然真'], reading: '付出不会白费，但今天看不到结果，也正常。', yi: ['把手头这件做完'], ji: ['边做边怀疑'] },
+    { level: '上签', verse: ['山水各有路', '人各有各舟', '不必追人后', '自有一方秋'], reading: '别人怎么样是别人的事，你走你的。', yi: ['专注自己', '少看比较'], ji: ['刷朋友圈焦虑'] },
+    { level: '下签', verse: ['早上下小雨', '出门忘带伞', '若问何所解', '窝家最自在'], reading: '如果今天不太顺利，是今天的锅，不是你的锅。', yi: ['点个外卖', '听听雨声'], ji: ['怪自己', '冒雨硬出门'] },
+    { level: '上上签', verse: ['心有热汤在', '何惧风与尘', '一碗人间味', '抵得万两银'], reading: '好好吃饭，运气自然跟着来。', yi: ['吃顿热乎的', '按时吃饭'], ji: ['对付两口', '饿着生气'] },
+    { level: '上签', verse: ['山高不见顶', '一步算一步', '回头看来路', '已过万重山'], reading: '回头看，你已经走了很远啦。', yi: ['夸夸自己', '看看旧照片'], ji: ['妄自菲薄'] },
+    { level: '中签', verse: ['风起于青萍', '变在细微间', '今日多留意', '小处有玄机'], reading: '今天答案藏在细节里，多看一眼。', yi: ['仔细检查', '多问一句'], ji: ['想当然', '图省事'] },
+    { level: '上签', verse: ['久坐生尘意', '起身走三圈', '窗开风自入', '眉目也舒展'], reading: '起来动一动，运气跟着动起来。', yi: ['伸个懒腰', '走几步'], ji: ['一坐到底'] },
+    { level: '上上签', verse: ['所求非难得', '所遇皆可期', '有人念着你', '千里送消息'], reading: '有个你在意的人，今天也在想你。', yi: ['主动联系一个人'], ji: ['把想念藏太久'] },
+    { level: '中签', verse: ['欲速则不达', '欲言则又止', '今日且旁观', '明日再出招'], reading: '今天适合当观众，明天再上场。', yi: ['观察', '记记笔记'], ji: ['急于表态'] },
+    { level: '上签', verse: ['灯下人翻书', '字里遇故知', '今日宜学习', '半页亦是师'], reading: '今天读进去的东西，以后用得上。', yi: ['读两页书', '学一手新东西'], ji: ['光收藏不看'] },
+    { level: '下签', verse: ['事有八九不如意', '剩下一二还挺甜', '若问此签何所解', '放过自己过一天'], reading: '不完美的一天也是过完的一天，已经很好了。', yi: ['原谅自己', '早点收工'], ji: ['复盘到半夜', '自我为难'] },
+    { level: '上上签', verse: ['绿叶初长成', '枝头喜鹊鸣', '忽闻好消息', '一笑满堂春'], reading: '今天有人会夸你，或者事情突然就通了。', yi: ['自信一点', '抬头挺胸'], ji: ['急于否定自己'] },
+    { level: '中签', verse: ['手里事未了', '心头事又来', '列出三五件', '先做第一桩'], reading: '事情多就写下来，写下来就少一半。', yi: ['列清单', '先做最烦的那件'], ji: ['堆着焦虑'] },
+    { level: '上签', verse: ['不是每朵花', '都在春天开', '你等的那朵', '自有它的来'], reading: '别急，属于你的会晚点到，但会到。', yi: ['继续浇水', '多一点耐心'], ji: ['拔苗助长'] },
+    { level: '上签', verse: ['夜雨洗阶尘', '清晨路自新', '昨日翻篇去', '今日好行人'], reading: '今天适合重新开始一件停下了的事。', yi: ['再做一次', '从头来'], ji: ['怕丢脸'] },
+    { level: '中签', verse: ['言浅意还深', '事缓则能圆', '今日莫急答', '睡醒再定弦'], reading: '收到消息晚点回，效果更好。', yi: ['慢一点回消息'], ji: ['秒回', '秒怒'] },
+    { level: '上上签', verse: ['有缘千里会', '无事一身轻', '今日宜相逢', '捡个好朋友'], reading: '今天遇到的人里，可能藏着一点好运。', yi: ['对陌生人笑一下', '多聊两句'], ji: ['低头看手机不理人'] },
+    { level: '下签', verse: ['钱包忽然瘦', '购物车太满', '签文只一句', '管住手最难'], reading: '今天别冲动消费，钱要花在刀刃上。', yi: ['记记账', '清空购物车'], ji: ['深夜下单', '看直播剁手'] },
+    { level: '上签', verse: ['心中有山海', '不语自巍峨', '不必向人证', '自在即是歌'], reading: '你不需要向谁证明什么。', yi: ['做自己', '穿喜欢的衣服'], ji: ['讨好别人'] },
+    { level: '上上签', verse: ['旧枝发新蕊', '好景在眼前', '莫向远处觅', '美好在身边'], reading: '别总想着别处，今天的好事就在手边。', yi: ['看看身边的人', '郑重说声谢谢'], ji: ['身在福中不知福'] },
+    { level: '中签', verse: ['进退皆可也', '左右都还行', '若问何所适', '随心最是灵'], reading: '今天没有标准答案，选哪个都不错。', yi: ['跟着第一感觉走'], ji: ['反复横跳'] },
+    { level: '上签', verse: ['有小雨濛濛', '有热茶一盅', '有片刻清闲', '便是好光景'], reading: '今天的小确幸，会在你慢下来的时候出现。', yi: ['喝口茶', '发会儿呆'], ji: ['把日程排满'] },
+    { level: '上上签', verse: ['春风得意时', '莫忘来路人', '得意须尽欢', '更留一份真'], reading: '万事顺的时候，也别忘了对你好的人。', yi: ['请个客', '说声谢谢'], ji: ['飘'] },
+    { level: '中签', verse: ['纸上得来浅', '躬行方知难', '今日先动手', '万事开头宽'], reading: '别等准备好，先开始，边做边学。', yi: ['开始做', '先做一小步'], ji: ['只看计划不动手'] }
+  ];
+
+  const STORAGE_KEY = 'sparklab.sign.v1';
+  const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+  const $ = (id) => document.getElementById(id);
+
+  const today = new Date();
+  const currentKey = dateKey(today);
+  let draws = load();
+  let archiveHandle = null;
+  let archiveName = '';
+  let archiveBusy = false;
+  let archivePending = false;
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function hhmm(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function dateKey(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function parseKey(k) {
+    const p = k.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+  function weekdayCN(k) {
+    return '星期' + WEEKDAYS[parseKey(k).getDay()];
+  }
+  function prettyDate(k) {
+    const d = parseKey(k);
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+  function levelClass(level) {
+    if (level === '上上签') return 'lv-top';
+    if (level === '上签') return 'lv-up';
+    if (level === '下签') return 'lv-low';
+    return 'lv-mid';
+  }
+
+  function load() {
+    let data;
+    try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { data = {}; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+    const out = {};
+    Object.keys(data).forEach((k) => {
+      const idx = Number(data[k]);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isInteger(idx) && idx >= 0 && idx < SIGNS.length) out[k] = idx;
+    });
+    return out;
+  }
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(draws));
+  }
+
+  function renderHeader() {
+    $('todayDate').textContent = prettyDate(currentKey) + ' · ' + weekdayCN(currentKey);
+  }
+
+  function signRow(label, items, rowClass, tagClass) {
+    const row = document.createElement('div');
+    row.className = 'sign-row ' + rowClass;
+    const tag = document.createElement('span');
+    tag.className = 'sign-tag ' + tagClass;
+    tag.textContent = label;
+    const chips = document.createElement('span');
+    chips.className = 'sign-chips';
+    items.forEach((it) => {
+      const c = document.createElement('span');
+      c.className = 'sign-chip';
+      c.textContent = it;
+      chips.appendChild(c);
+    });
+    row.appendChild(tag);
+    row.appendChild(chips);
+    return row;
+  }
+
+  function appendSignBody(container, s) {
+    const verse = document.createElement('div');
+    verse.className = 'sign-verse';
+    s.verse.forEach((line) => {
+      const d = document.createElement('div');
+      d.textContent = line;
+      verse.appendChild(d);
+    });
+    const reading = document.createElement('div');
+    reading.className = 'sign-reading';
+    const lab = document.createElement('span');
+    lab.className = 'lab';
+    lab.textContent = '解签';
+    reading.appendChild(lab);
+    reading.appendChild(document.createTextNode(s.reading));
+    container.appendChild(verse);
+    container.appendChild(reading);
+    container.appendChild(signRow('宜', s.yi, 'yi-row', 'yi'));
+    container.appendChild(signRow('忌', s.ji, 'ji-row', 'ji'));
+  }
+
+  function signOuter(index, extraClass) {
+    const s = SIGNS[index];
+    const card = document.createElement('div');
+    if (extraClass) card.className = extraClass;
+    const top = document.createElement('div');
+    top.className = 'sign-top';
+    const no = document.createElement('span');
+    no.className = 'sign-no';
+    no.textContent = '第 ' + (index + 1) + ' 签';
+    const lv = document.createElement('span');
+    lv.className = 'sign-level ' + levelClass(s.level);
+    lv.textContent = s.level;
+    top.appendChild(no);
+    top.appendChild(lv);
+    card.appendChild(top);
+    appendSignBody(card, s);
+    return card;
+  }
+
+  function renderToday(animated) {
+    const card = $('drawCard');
+    card.innerHTML = '';
+    if (draws[currentKey] != null && SIGNS[draws[currentKey]]) {
+      const box = signOuter(draws[currentKey], animated ? 'fade-in' : '');
+      card.appendChild(box);
+      const actions = document.createElement('div');
+      actions.className = 'sign-actions';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'ghost-btn btn-sm';
+      copy.textContent = '复制签文';
+      copy.addEventListener('click', () => {
+        copySign(draws[currentKey]);
+        copy.textContent = '已复制 ✓';
+        setTimeout(() => { copy.textContent = '复制签文'; }, 1500);
+      });
+      actions.appendChild(copy);
+      card.appendChild(actions);
+    } else {
+      card.innerHTML = '<div class="draw-empty">' +
+        '<div class="draw-icon">🥠</div>' +
+        '<p class="draw-tip">今日还没抽签</p>' +
+        '<button id="drawBtn" class="primary-btn" type="button">抽一签</button>' +
+        '</div>';
+      $('drawBtn').addEventListener('click', drawToday);
+    }
+  }
+
+  function drawToday() {
+    if (draws[currentKey] != null) return;
+    const btn = $('drawBtn');
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = '抽签中…';
+    const yesterday = dateKey(new Date(parseKey(currentKey).getTime() - 86400000));
+    const avoid = draws[yesterday];
+    let idx = Math.floor(Math.random() * SIGNS.length);
+    if (SIGNS.length > 1 && idx === avoid) {
+      idx = (idx + 1 + Math.floor(Math.random() * (SIGNS.length - 1))) % SIGNS.length;
+    }
+    setTimeout(() => {
+      draws[currentKey] = idx;
+      persist();
+      renderToday(true);
+      renderHistory();
+      if (archiveHandle) writeArchive();
+    }, 350);
+  }
+
+  function copySign(index) {
+    const s = SIGNS[index];
+    const text = '第 ' + (index + 1) + ' 签 · ' + s.level + '\n' +
+      s.verse.join('\n') + '\n' +
+      '解签：' + s.reading + '\n' +
+      '宜：' + s.yi.join('、') + '\n' +
+      '忌：' + s.ji.join('、');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    } else {
+      alert(text);
+    }
+  }
+
+  function renderHistory() {
+    const box = $('historyList');
+    box.innerHTML = '';
+    const keys = Object.keys(draws)
+      .filter((k) => k !== currentKey && draws[k] != null && SIGNS[draws[k]])
+      .sort().reverse();
+    if (!keys.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '抽过的签会收在这里。';
+      box.appendChild(empty);
+      return;
+    }
+    keys.forEach((k) => {
+      const idx = draws[k];
+      const s = SIGNS[idx];
+      const det = document.createElement('details');
+      det.className = 'sign-h';
+      const sum = document.createElement('summary');
+      const left = document.createElement('span');
+      left.className = 'sign-h-date';
+      left.textContent = prettyDate(k) + ' · 第 ' + (idx + 1) + ' 签';
+      const right = document.createElement('span');
+      right.className = 'sign-h-meta';
+      right.textContent = s.level;
+      sum.appendChild(left);
+      sum.appendChild(right);
+      det.appendChild(sum);
+      appendSignBody(det, s);
+      box.appendChild(det);
+    });
+  }
+
+  // ---------- 导出 / 恢复 ----------
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function sortedKeys() {
+    return Object.keys(draws).filter((k) => draws[k] != null && SIGNS[draws[k]]).sort().reverse();
+  }
+
+  function buildExportHtml() {
+    const keys = sortedKeys();
+    const secs = keys.map((k) => {
+      const idx = draws[k];
+      const s = SIGNS[idx];
+      return '<section class="day"><div class="day-head">' + esc(k) + ' · ' + weekdayCN(k) + '</div>' +
+        '<div class="sno">第 ' + (idx + 1) + ' 签 · ' + esc(s.level) + '</div>' +
+        '<div class="verse">' + s.verse.map(esc).join('<br>') + '</div>' +
+        '<div class="read">解签：' + esc(s.reading) + '</div>' +
+        '<div class="row">宜：' + esc(s.yi.join(' · ')) + '</div>' +
+        '<div class="row muted">忌：' + esc(s.ji.join(' · ')) + '</div>' +
+        '</section>';
+    }).join('\n');
+
+    return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+      '<title>每日一签</title>\n<style>\n' +
+      'body{margin:0;background:#f6f2ea;color:#2b2926;line-height:1.7;font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif}\n' +
+      '.wrap{max-width:720px;margin:0 auto;padding:40px 20px 80px}\n' +
+      '.brand{font-size:12px;letter-spacing:.2em;color:#8a8379}\n' +
+      'h1{font-size:28px;letter-spacing:.06em;margin:4px 0 24px}\n' +
+      '.day{background:#fffdf9;border:1px solid #e7e0d4;border-radius:16px;padding:20px 24px;margin-bottom:16px}\n' +
+      '.day-head{font-size:13px;color:#8a8379;margin-bottom:6px}\n' +
+      '.sno{font-size:13px;color:#b85c38;margin-bottom:8px}\n' +
+      '.verse{font-size:18px;font-weight:600;line-height:1.9;letter-spacing:.08em}\n' +
+      '.read{margin-top:8px;font-size:14px}\n' +
+      '.row{font-size:13px;margin-top:4px}\n' +
+      '.muted{color:#8a8379}\n' +
+      '.foot{text-align:center;font-size:12px;color:#8a8379;margin-top:30px}\n' +
+      '</style>\n</head>\n<body>\n<div class="wrap">\n' +
+      '<div class="brand">SparkLab</div>\n<h1>每日一签</h1>\n' +
+      secs + '\n' +
+      '<div class="foot">导出于 ' + dateKey(new Date()) + ' ' + hhmm(new Date()) + '</div>\n' +
+      '</div>\n' +
+      '<script id="sign-data" type="application/json">' + JSON.stringify(draws).replace(/</g, '\\u003c') + '<\/script>\n' +
+      '</body>\n</html>';
+  }
+
+  function buildMd() {
+    const keys = sortedKeys();
+    const lines = ['# 每日一签', ''];
+    keys.forEach((k) => {
+      const idx = draws[k];
+      const s = SIGNS[idx];
+      lines.push('## ' + k + ' · ' + weekdayCN(k), '');
+      lines.push('**第 ' + (idx + 1) + ' 签 · ' + s.level + '**', '');
+      s.verse.forEach((l) => lines.push(l + '  '));
+      lines.push('', '解签：' + s.reading, '', '宜：' + s.yi.join(' · '), '', '忌：' + s.ji.join(' · '), '', '---', '');
+    });
+    return lines.join('\n') + '\n<!-- sign-data:' + b64Encode(JSON.stringify(draws)) + ' -->\n';
+  }
+
+  function download(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  async function saveFile(filename, content, mime, description, ext) {
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{ description: description, accept: {} }].map((t) => {
+            t.accept[mime] = [ext];
+            return t;
+          })
+        });
+        const writable = await handle.createWritable();
+        await writable.write(new Blob([content], { type: mime }));
+        await writable.close();
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+      }
+    }
+    download(filename, content, mime);
+    return true;
+  }
+
+  function flash(btn, text) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    if (!text) {
+      btn.textContent = btn.dataset.label;
+      return;
+    }
+    btn.textContent = text;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1800);
+  }
+
+  async function exportHtml() {
+    if (!sortedKeys().length) {
+      alert('还没有抽过签，没什么可导出的。');
+      return;
+    }
+    const ok = await saveFile('每日一签-' + currentKey + '.html', buildExportHtml(), 'text/html', '网页文件', '.html');
+    if (ok) flash($('exportHtmlBtn'), '已保存 ✓');
+  }
+
+  async function exportMd() {
+    if (!sortedKeys().length) {
+      alert('还没有抽过签，没什么可导出的。');
+      return;
+    }
+    const ok = await saveFile('每日一签-' + currentKey + '.md', buildMd(), 'text/markdown', 'Markdown 文件', '.md');
+    if (ok) flash($('exportMdBtn'), '已保存 ✓');
+  }
+
+  function b64Encode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+  function b64Decode(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function isDrawMap(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
+    const keys = Object.keys(d);
+    if (!keys.length) return false;
+    return keys.every((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+  }
+
+  function parseImport(text) {
+    const jm = text.match(/<script[^>]*id=["']sign-data["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (jm) {
+      try {
+        const d = JSON.parse(jm[1]);
+        if (isDrawMap(d)) return d;
+      } catch (e) {}
+    }
+    const bm = text.match(/<!--\s*sign-data:([A-Za-z0-9+/=\s]+)/);
+    if (bm) {
+      try {
+        const d = JSON.parse(b64Decode(bm[1].replace(/\s+/g, '')));
+        if (isDrawMap(d)) return d;
+      } catch (e) {}
+    }
+    if (/^\s*\{/.test(text)) {
+      try {
+        const d = JSON.parse(text);
+        if (isDrawMap(d)) return d;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function importStats(incoming) {
+    let notes = 0, fresh = 0;
+    Object.keys(incoming).forEach((k) => {
+      const idx = Number(incoming[k]);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= SIGNS.length) return;
+      notes++;
+      if (draws[k] === undefined) fresh++;
+    });
+    return { notes: notes, fresh: fresh };
+  }
+
+  function mergeImport(incoming) {
+    let added = 0;
+    Object.keys(incoming).forEach((k) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      const idx = Number(incoming[k]);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= SIGNS.length) return;
+      if (draws[k] === undefined) {
+        draws[k] = idx;
+        added++;
+      }
+    });
+    return added;
+  }
+
+  function handleImportFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const incoming = parseImport(text);
+      if (!incoming) {
+        alert('这个文件里没认出抽签记录。\n请选择本程序导出或自动存档的 .html / .md 文件。');
+        return;
+      }
+      const stat = importStats(incoming);
+      if (!stat.notes) {
+        alert('文件里没有读到可恢复的记录。');
+        return;
+      }
+      if (!stat.fresh) {
+        alert('文件里的 ' + stat.notes + ' 天的签已经全都在了，没有需要恢复的。');
+        return;
+      }
+      const ok = confirm(
+        '从「' + file.name + '」读到 ' + stat.notes + ' 天的签，\n' +
+        '其中 ' + stat.fresh + ' 天是新恢复的。\n\n' +
+        '合并到现有记录里吗？（同一天已有的签不会被替换）'
+      );
+      if (!ok) return;
+      const added = mergeImport(incoming);
+      afterChange();
+      alert('已恢复 ' + added + ' 天的签。');
+    };
+    reader.onerror = () => alert('读取文件失败，请再试一次。');
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function afterChange() {
+    persist();
+    renderToday();
+    renderHistory();
+    if (archiveHandle) writeArchive();
+  }
+
+  // ---------- 自动存档到指定文件 ----------
+  const IDB_NAME = 'sparklab-sign';
+  const IDB_STORE = 'files';
+
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => { req.result.createObjectStore(IDB_STORE); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbSet(key, val) {
+    const d = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(val, key);
+      tx.oncomplete = () => { d.close(); resolve(); };
+      tx.onerror = () => { d.close(); reject(tx.error); };
+    });
+  }
+  async function idbGet(key) {
+    const d = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const req = d.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => { d.close(); resolve(req.result); };
+      req.onerror = () => { d.close(); reject(req.error); };
+    });
+  }
+  async function idbDel(key) {
+    const d = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete = () => { d.close(); resolve(); };
+      tx.onerror = () => { d.close(); reject(tx.error); };
+    });
+  }
+
+  function archiveContentFor(name) {
+    if (/\.html?$/i.test(name)) {
+      return { content: buildExportHtml(), mime: 'text/html' };
+    }
+    return { content: buildMd(), mime: 'text/markdown' };
+  }
+
+  async function writeArchive() {
+    if (!archiveHandle) return;
+    if (archiveBusy) { archivePending = true; return; }
+    archiveBusy = true;
+    try {
+      let perm = 'granted';
+      try { perm = await archiveHandle.queryPermission({ mode: 'readwrite' }); } catch (e) {}
+      if (perm !== 'granted') {
+        $('archiveGrantBtn').hidden = false;
+        $('archiveStatus').textContent = '存档文件：' + archiveName + '（点“开启自动存档”重新允许写入）';
+        return;
+      }
+      const out = archiveContentFor(archiveHandle.name);
+      const writable = await archiveHandle.createWritable();
+      await writable.write(new Blob([out.content], { type: out.mime + ';charset=utf-8' }));
+      await writable.close();
+      $('archiveGrantBtn').hidden = true;
+      $('archiveStatus').textContent = '已自动存档到 ' + archiveName + ' · ' + hhmm(new Date());
+    } catch (err) {
+      $('archiveStatus').textContent = '存档失败：' + (err && err.message ? err.message : '未知错误');
+    } finally {
+      archiveBusy = false;
+      if (archivePending) { archivePending = false; writeArchive(); }
+    }
+  }
+
+  async function pickArchive() {
+    if (!window.showSaveFilePicker) {
+      alert('这个浏览器不支持选择存档文件，请用 Edge 或 Chrome 打开。');
+      return;
+    }
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: '每日一签.html',
+        types: [
+          { description: '网页文件', accept: { 'text/html': ['.html'] } },
+          { description: 'Markdown 文件', accept: { 'text/markdown': ['.md'] } }
+        ]
+      });
+      archiveHandle = handle;
+      archiveName = handle.name;
+      try { await idbSet('archiveFile', handle); } catch (e) {}
+      $('archivePickBtn').textContent = '更换文件…';
+      $('archiveStopBtn').hidden = false;
+      $('archiveGrantBtn').hidden = true;
+      await writeArchive();
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      alert('选择文件失败：' + (err && err.message ? err.message : '未知错误'));
+    }
+  }
+
+  async function grantArchive() {
+    if (!archiveHandle) return;
+    try {
+      const state = await archiveHandle.requestPermission({ mode: 'readwrite' });
+      if (state === 'granted') {
+        $('archiveGrantBtn').hidden = true;
+        await writeArchive();
+      } else {
+        $('archiveStatus').textContent = '没有获得写入权限';
+      }
+    } catch (err) {
+      $('archiveStatus').textContent = '授权失败：' + (err && err.message ? err.message : '未知错误');
+    }
+  }
+
+  async function stopArchive() {
+    archiveHandle = null;
+    archiveName = '';
+    try { await idbDel('archiveFile'); } catch (e) {}
+    $('archivePickBtn').textContent = '选择存档文件…';
+    $('archiveStopBtn').hidden = true;
+    $('archiveGrantBtn').hidden = true;
+    $('archiveStatus').textContent = '自动存档到文件：未开启';
+  }
+
+  async function restoreArchive() {
+    let handle = null;
+    try { handle = await idbGet('archiveFile'); } catch (e) {}
+    if (!handle) return;
+    archiveHandle = handle;
+    archiveName = handle.name;
+    $('archivePickBtn').textContent = '更换文件…';
+    $('archiveStopBtn').hidden = false;
+    let perm = 'prompt';
+    try { perm = await handle.queryPermission({ mode: 'readwrite' }); } catch (e) {}
+    if (perm === 'granted') {
+      $('archiveStatus').textContent = '自动存档到 ' + archiveName;
+      $('archiveGrantBtn').hidden = true;
+    } else {
+      $('archiveGrantBtn').hidden = false;
+      $('archiveStatus').textContent = '存档文件：' + archiveName + '（点“开启自动存档”重新允许写入）';
+    }
+  }
+
+  // ---------- 深色 / 浅色 ----------
+  const THEME_KEY = 'sparklab.theme';
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const btn = $('themeBtn');
+    if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  }
+  function initTheme() {
+    let theme = null;
+    try { theme = localStorage.getItem(THEME_KEY); } catch (e) {}
+    if (theme !== 'dark' && theme !== 'light') {
+      theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    applyTheme(theme);
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  }
+  if (window.self !== window.top) {
+    document.documentElement.classList.add('embedded');
+    window.addEventListener('message', (ev) => {
+      const d = ev.data;
+      if (d && d.type === 'sparklab-theme' && (d.theme === 'dark' || d.theme === 'light')) applyTheme(d.theme);
+    });
+  }
+
+  function init() {
+    initTheme();
+    renderHeader();
+    renderToday();
+    renderHistory();
+
+    $('themeBtn').addEventListener('click', toggleTheme);
+    $('exportHtmlBtn').addEventListener('click', exportHtml);
+    $('exportMdBtn').addEventListener('click', exportMd);
+    $('importBtn').addEventListener('click', () => $('importInput').click());
+    $('importInput').addEventListener('change', () => {
+      const file = $('importInput').files && $('importInput').files[0];
+      $('importInput').value = '';
+      if (file) handleImportFile(file);
+    });
+    $('archivePickBtn').addEventListener('click', pickArchive);
+    $('archiveGrantBtn').addEventListener('click', grantArchive);
+    $('archiveStopBtn').addEventListener('click', stopArchive);
+
+    restoreArchive();
+    if (!window.showSaveFilePicker) {
+      const bar = document.querySelector('.archive-bar');
+      if (bar) bar.hidden = true;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

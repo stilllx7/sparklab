@@ -1,10 +1,11 @@
 // SparkLab 离线缓存：改了网站内容后，把下面的版本号 v1 往上加（v2、v3……）
-const CACHE_NAME = 'sparklab-site-v8';
+const CACHE_NAME = 'sparklab-site-v9';
 const ASSETS = [
   './',
   './index.html',
   './daily-journal/index.html',
   './expense-tracker/index.html',
+  './daily-sign/index.html',
   './manifest.webmanifest',
   './sw-register.js',
   './icons/icon-180.png',
