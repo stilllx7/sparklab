@@ -193,7 +193,20 @@
     }
     function showInstallHelp() {
       const body = $('installHelpBody');
-      if (isIOS()) {
+      const ua = navigator.userAgent || '';
+      const isQuark = /Quark/i.test(ua);
+      const isQQ = /MQQBrowser|QQBrowser/i.test(ua);
+      if (isQuark || isQQ) {
+        const name = isQuark ? '夸克浏览器' : 'QQ 浏览器';
+        body.innerHTML = '<p class="tip" style="font-size:14px;color:var(--ink);margin:0">当前是 <b>' + name + '</b>，它不支持 PWA 安装，没法把 SparkLab 加成全屏 App。</p>' +
+          '<p class="tip" style="font-size:14px;color:var(--ink);margin:10px 0 0">请改用手机自带浏览器打开这个网址，再加到桌面：</p>' +
+          '<ol>' +
+          '<li>复制网址：<b>stilllx7.github.io/sparklab</b></li>' +
+          '<li>打开手机自带浏览器（iPhone：Safari；安卓：Chrome、Edge 或系统浏览器）</li>' +
+          '<li>粘贴打开后，点这个 ＋ 或浏览器菜单里的「添加到主屏幕」</li>' +
+          '</ol>' +
+          '<p class="tip">加好后固定从桌面图标打开，像 App 一样用。</p>';
+      } else if (isIOS()) {
         body.innerHTML = '<ol>' +
           '<li>长按页面或地址栏里的网址</li>' +
           '<li>点「分享」</li>' +
