@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>电子宠物 · SparkLab</title>
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f6f2ea;
+    --card:#fffdf9;
+    --ink:#2b2926;
+    --muted:#8a8379;
+    --line:#e7e0d4;
+    --accent:#b85c38;
+    --accent-soft:#f4e4d8;
+    --field:#fff;
+    --on-accent:#fff;
+    --radius:16px;
+  }
+  html[data-theme="dark"]{
+    --bg:#1b1916;
+    --card:#25221e;
+    --ink:#e9e4da;
+    --muted:#9a9386;
+    --line:#3a352d;
+    --accent:#e0895f;
+    --accent-soft:#3a2a20;
+    --field:#1e1c19;
+    --on-accent:#1b1916;
+    color-scheme:dark;
+  }
+  [hidden]{display:none !important}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:720px;margin:0 auto;padding:40px 20px 80px}
+  header{position:relative;display:flex;flex-direction:column;gap:4px;margin-bottom:24px}
+  html.embedded header{display:none}
+  html.embedded .app{padding-top:28px}
+  .brand{font-size:12px;letter-spacing:.2em;color:var(--muted)}
+  h1{margin:0;font-size:28px;letter-spacing:.06em}
+  .date{color:var(--muted);font-size:15px}
+  .theme-btn{position:absolute;top:2px;right:0;padding:5px 9px;font-size:15px;line-height:1}
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+    box-shadow:0 4px 20px rgba(60,40,20,.05);
+  }
+  .primary-btn{
+    background:var(--accent);
+    color:var(--on-accent);
+    border:none;
+    border-radius:999px;
+    padding:8px 22px;
+    font-size:14px;
+    cursor:pointer;
+    transition:opacity .15s;
+  }
+  .primary-btn:hover{opacity:.88}
+  .primary-btn:disabled{opacity:.5;cursor:default}
+  .ghost-btn{
+    border:1px solid var(--line);
+    background:transparent;
+    border-radius:999px;
+    padding:6px 14px;
+    font-size:13px;
+    color:var(--muted);
+    cursor:pointer;
+    transition:color .15s,border-color .15s;
+  }
+  .ghost-btn:hover{color:var(--accent);border-color:var(--accent)}
+  .btn-sm{padding:4px 14px;font-size:13px}
+
+  /* 领养 */
+  .adopt{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0 8px;text-align:center}
+  .adopt-icon{font-size:64px;line-height:1;animation:bob 2.6s ease-in-out infinite}
+  .adopt-tip{color:var(--muted);font-size:14px;margin:0}
+  .adopt-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+  .text-input{
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:8px 16px;
+    font:inherit;
+    font-size:14px;
+    background:var(--field);
+    color:var(--ink);
+    outline:none;
+    min-width:0;
+    width:190px;
+  }
+  .text-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(184,92,56,.12)}
+
+  /* 宠物区 */
+  .pet-stage{display:flex;flex-direction:column;align-items:center;padding:6px 0 4px}
+  .bubble{
+    position:relative;
+    background:var(--field);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:8px 14px;
+    font-size:14px;
+    margin-bottom:14px;
+    max-width:90%;
+    text-align:center;
+  }
+  .bubble::after{
+    content:'';
+    position:absolute;left:50%;bottom:-6px;margin-left:-6px;
+    width:10px;height:10px;background:var(--field);
+    border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+    transform:rotate(45deg);
+  }
+  .pet-face{
+    width:128px;height:128px;border-radius:50%;
+    background:var(--accent-soft);
+    display:flex;align-items:center;justify-content:center;
+    font-size:74px;line-height:1;
+    animation:bob 3s ease-in-out infinite;
+  }
+  .pet-face.bounce{animation:bounce .5s ease}
+  .pet-face.shake{animation:shake .45s ease}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes bounce{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-16px) scale(1.06)}65%{transform:translateY(0) scale(.98)}}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+  .pet-name{font-size:20px;font-weight:600;margin-top:10px;display:flex;align-items:center;gap:8px}
+  .pet-sub{font-size:13px;color:var(--muted)}
+
+  .bars{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+  .bar-row{display:flex;flex-direction:column;gap:4px}
+  .bar-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}
+  .bar-val{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+  .bar-track{height:8px;background:var(--accent-soft);border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:4px;transition:width .3s ease}
+
+  .actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+  .act-btn{
+    border:1px solid var(--line);
+    background:var(--field);
+    border-radius:999px;
+    padding:8px 16px;
+    font:inherit;
+    font-size:14px;
+    color:var(--ink);
+    cursor:pointer;
+    transition:border-color .15s,color .15s,background .15s;
+  }
+  .act-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .act-btn:active{background:var(--accent-soft)}
+  .stats{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:18px;font-size:12px;color:var(--muted)}
+  .stats b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* 数据 */
+  .data-card{margin-top:28px;padding:20px 22px}
+  .data-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .section-title{font-size:14px;letter-spacing:.2em;color:var(--muted);font-weight:500;margin:0}
+  .exports{display:flex;gap:8px;flex-wrap:wrap}
+  .archive-bar{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding-top:12px;border-top:1px dashed var(--line);
+    font-size:13px;color:var(--muted);flex-wrap:wrap;
+  }
+  .archive-status{flex:1;min-width:180px}
+  .archive-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  @media (max-width:520px){
+    .app{padding:24px 14px 60px}
+    .card{padding:18px}
+    h1{font-size:24px}
+    .pet-face{width:110px;height:110px;font-size:64px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">SparkLab</div>
+    <h1>电子宠物</h1>
+    <div id="todayDate" class="date"></div>
+    <button id="themeBtn" class="ghost-btn theme-btn" type="button" title="切换深色 / 浅色模式" aria-label="切换深色 / 浅色模式">🌙</button>
+  </header>
+
+  <main>
+    <section id="petCard" class="card"></section>
+
+    <section class="card data-card">
+      <div class="data-head">
+        <h2 class="section-title">数据</h2>
+        <div class="exports">
+          <button id="exportHtmlBtn" class="ghost-btn">导出网页 (.html)</button>
+          <button id="exportMdBtn" class="ghost-btn">导出 Markdown (.md)</button>
+          <button id="importBtn" class="ghost-btn">从文件恢复…</button>
+          <input id="importInput" type="file" accept=".html,.htm,.md,.txt,.json" hidden>
+        </div>
+      </div>
+      <div class="archive-bar">
+        <span id="archiveStatus" class="archive-status">自动存档到文件：未开启</span>
+        <span class="archive-actions">
+          <button id="archiveGrantBtn" class="ghost-btn" hidden>开启自动存档</button>
+          <button id="archivePickBtn" class="ghost-btn">选择存档文件…</button>
+          <button id="archiveStopBtn" class="ghost-btn" hidden>断开</button>
+        </span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const STAGES = [
+    { min: 0, emoji: '🐣', name: '蛋壳宝宝' },
+    { min: 30, emoji: '🐥', name: '小绒球' },
+    { min: 100, emoji: '🐤', name: '小机灵' },
+    { min: 250, emoji: '🐔', name: '神气大朋友' }
+  ];
+  const DAILY_EXP_CAP = 12;
+  const STORAGE_KEY = 'sparklab.pet.v1';
+  const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+  const $ = (id) => document.getElementById(id);
+
+  const today = new Date();
+  const currentKey = dateKey(today);
+  let pet = loadPet();
+  let bubbleText = '';
+  let animClass = '';
+  let archiveHandle = null;
+  let archiveName = '';
+  let archiveBusy = false;
+  let archivePending = false;
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function hhmm(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function dateKey(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function parseKey(k) {
+    const p = k.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+  function weekdayCN(k) {
+    return '星期' + WEEKDAYS[parseKey(k).getDay()];
+  }
+  function prettyDate(k) {
+    const d = parseKey(k);
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+  function shiftKey(k, deltaDays) {
+    const d = parseKey(k);
+    return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + deltaDays));
+  }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function normalizePet(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (!raw.name || !/^\d{4}-\d{2}-\d{2}$/.test(raw.bornAt || '')) return null;
+    const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
+    return {
+      name: String(raw.name).slice(0, 12),
+      bornAt: raw.bornAt,
+      createdAt: num(raw.createdAt, Date.now()),
+      lastUpdate: num(raw.lastUpdate, Date.now()),
+      hunger: Math.max(0, Math.min(100, num(raw.hunger, 80))),
+      mood: Math.max(0, Math.min(100, num(raw.mood, 80))),
+      exp: Math.max(0, num(raw.exp, 0)),
+      expDay: String(raw.expDay || ''),
+      expToday: Math.max(0, num(raw.expToday, 0)),
+      fed: Math.max(0, num(raw.fed, 0)),
+      played: Math.max(0, num(raw.played, 0)),
+      petted: Math.max(0, num(raw.petted, 0)),
+      careDates: (raw.careDates && typeof raw.careDates === 'object' && !Array.isArray(raw.careDates)) ? raw.careDates : {}
+    };
+  }
+
+  function loadPet() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return normalizePet(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+  function persist() {
+    if (pet) localStorage.setItem(STORAGE_KEY, JSON.stringify(pet));
+    else localStorage.removeItem(STORAGE_KEY);
+  }
+
+  // 时间流逝：每小时掉一点饱食和心情，最低掉到 15 / 10，不会死
+  function applyDecay(p) {
+    const now = Date.now();
+    const hours = Math.max(0, (now - (p.lastUpdate || now)) / 3600000);
+    if (hours > 0) {
+      p.hunger = Math.max(15, p.hunger - hours * 0.5);
+      p.mood = Math.max(10, p.mood - hours * 0.4);
+      p.lastUpdate = now;
+    }
+    if (p.expDay !== currentKey) {
+      p.expDay = currentKey;
+      p.expToday = 0;
+    }
+    return p;
+  }
+
+  function stageOf(exp) {
+    let s = STAGES[0];
+    STAGES.forEach((x) => { if (exp >= x.min) s = x; });
+    return s;
+  }
+  function nextStage(exp) {
+    return STAGES.find((x) => x.min > exp) || null;
+  }
+  function streakOf(p) {
+    let n = 0;
+    let k = currentKey;
+    while (p.careDates[k]) {
+      n++;
+      k = shiftKey(k, -1);
+    }
+    return n;
+  }
+  function daysTogether() {
+    const diff = Math.round((parseKey(currentKey) - parseKey(pet.bornAt)) / 86400000);
+    return Math.max(1, diff + 1);
+  }
+
+  function idleBubble() {
+    if (pet.hunger < 40) return pick(['肚子咕咕叫了…', '有没有好吃的呀？', '我好像饿了…']);
+    if (pet.mood < 45) return pick(['陪我玩一会儿嘛', '有点无聊…', '摸摸我的头好不好']);
+    return pick(['今天也和你在一起，真好', '你来了！我等你好啦', '今天也要开开心心的']);
+  }
+
+  function renderHeader() {
+    $('todayDate').textContent = prettyDate(currentKey) + ' · ' + weekdayCN(currentKey);
+  }
+
+  function barRow(label, value) {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    const top = document.createElement('div');
+    top.className = 'bar-top';
+    const name = document.createElement('span');
+    name.textContent = label;
+    const val = document.createElement('span');
+    val.className = 'bar-val';
+    val.textContent = Math.round(value) + ' / 100';
+    top.appendChild(name);
+    top.appendChild(val);
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+    const fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    fill.style.width = Math.max(0, Math.min(100, value)) + '%';
+    track.appendChild(fill);
+    row.appendChild(top);
+    row.appendChild(track);
+    return row;
+  }
+
+  function actionBtn(label, handler) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'act-btn';
+    b.textContent = label;
+    b.addEventListener('click', handler);
+    return b;
+  }
+
+  function renderPet() {
+    const card = $('petCard');
+    card.innerHTML = '';
+
+    if (!pet) {
+      const box = document.createElement('div');
+      box.className = 'adopt';
+      box.innerHTML = '<div class="adopt-icon">🐣</div>' +
+        '<p class="adopt-tip">这里还没有小宠物，领养一只吧</p>' +
+        '<div class="adopt-row">' +
+        '<input id="adoptName" class="text-input" maxlength="12" placeholder="起个名字（默认团团）">' +
+        '<button id="adoptBtn" class="primary-btn" type="button">领养</button>' +
+        '</div>';
+      card.appendChild(box);
+      $('adoptBtn').addEventListener('click', adoptPet);
+      $('adoptName').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); adoptPet(); }
+      });
+      return;
+    }
+
+    const stage = stageOf(pet.exp);
+    const next = nextStage(pet.exp);
+
+    const stageWrap = document.createElement('div');
+    stageWrap.className = 'pet-stage';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = bubbleText || idleBubble();
+
+    const face = document.createElement('div');
+    face.className = 'pet-face' + (animClass ? ' ' + animClass : '');
+    face.textContent = stage.emoji;
+
+    const nameRow = document.createElement('div');
+    nameRow.className = 'pet-name';
+    const nameText = document.createElement('span');
+    nameText.textContent = pet.name;
+    const renameBtn = document.createElement('button');
+    renameBtn.type = 'button';
+    renameBtn.className = 'ghost-btn btn-sm';
+    renameBtn.textContent = '改名';
+    renameBtn.addEventListener('click', () => {
+      const v = prompt('给它起个新名字', pet.name);
+      if (v && v.trim()) {
+        pet.name = v.trim().slice(0, 12);
+        persist();
+        if (archiveHandle) writeArchive();
+        renderPet();
+      }
+    });
+    nameRow.appendChild(nameText);
+    nameRow.appendChild(renameBtn);
+
+    const sub = document.createElement('div');
+    sub.className = 'pet-sub';
+    sub.textContent = stage.name + ' · 来到你身边第 ' + daysTogether() + ' 天';
+
+    stageWrap.appendChild(bubble);
+    stageWrap.appendChild(face);
+    stageWrap.appendChild(nameRow);
+    stageWrap.appendChild(sub);
+    card.appendChild(stageWrap);
+
+    const bars = document.createElement('div');
+    bars.className = 'bars';
+    bars.appendChild(barRow('饱食 · 肚子饱不饱', pet.hunger));
+    bars.appendChild(barRow('心情 · 开不开心', pet.mood));
+    const growLabel = next
+      ? ('成长 · 再攒 ' + (next.min - pet.exp) + ' 成长值到「' + next.name + '」')
+      : '成长 · 已经长到最大啦';
+    bars.appendChild(barRow(growLabel, next ? ((pet.exp - stage.min) / (next.min - stage.min) * 100) : 100));
+    card.appendChild(bars);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.appendChild(actionBtn('🍙 喂食', () => doAction('feed')));
+    actions.appendChild(actionBtn('🎾 玩耍', () => doAction('play')));
+    actions.appendChild(actionBtn('🤚 摸摸', () => doAction('pet')));
+    card.appendChild(actions);
+
+    const stats = document.createElement('div');
+    stats.className = 'stats';
+    const careDays = Object.keys(pet.careDates).length;
+    stats.innerHTML =
+      '<span>陪伴 <b>' + careDays + '</b> 天</span>' +
+      '<span>连续 <b>' + streakOf(pet) + '</b> 天</span>' +
+      '<span>喂食 <b>' + pet.fed + '</b></span>' +
+      '<span>玩耍 <b>' + pet.played + '</b></span>' +
+      '<span>今日成长 <b>' + pet.expToday + '</b>/' + DAILY_EXP_CAP + '</span>';
+    card.appendChild(stats);
+  }
+
+  function adoptPet() {
+    const input = $('adoptName');
+    const name = (input && input.value.trim()) ? input.value.trim().slice(0, 12) : '团团';
+    pet = normalizePet({
+      name: name,
+      bornAt: currentKey,
+      createdAt: Date.now(),
+      lastUpdate: Date.now(),
+      hunger: 80,
+      mood: 80,
+      exp: 0,
+      expDay: currentKey,
+      expToday: 0,
+      fed: 0,
+      played: 0,
+      petted: 0,
+      careDates: {}
+    });
+    persist();
+    bubbleText = '你好呀，以后请多关照！';
+    animClass = 'bounce';
+    renderPet();
+    if (archiveHandle) writeArchive();
+  }
+
+  function addExp(n) {
+    if (pet.expDay !== currentKey) {
+      pet.expDay = currentKey;
+      pet.expToday = 0;
+    }
+    const room = Math.max(0, DAILY_EXP_CAP - pet.expToday);
+    const gain = Math.min(n, room);
+    pet.exp += gain;
+    pet.expToday += gain;
+    return gain;
+  }
+
+  function doAction(kind) {
+    if (!pet) return;
+    applyDecay(pet);
+    const before = stageOf(pet.exp);
+    let msg = '';
+    if (kind === 'feed') {
+      pet.hunger = Math.min(100, pet.hunger + 20);
+      pet.mood = Math.min(100, pet.mood + 4);
+      pet.fed++;
+      addExp(2);
+      msg = pick(['吧唧吧唧，好吃！', '谢谢投喂～', '还想再来一口！']);
+      animClass = 'bounce';
+    } else if (kind === 'play') {
+      pet.mood = Math.min(100, pet.mood + 20);
+      pet.hunger = Math.max(0, pet.hunger - 4);
+      pet.played++;
+      addExp(3);
+      msg = pick(['好玩好玩！再来一次！', '嘻嘻，接住啦！', '和你玩最开心了']);
+      animClass = 'bounce';
+    } else {
+      pet.mood = Math.min(100, pet.mood + 6);
+      pet.petted++;
+      addExp(1);
+      msg = pick(['嘿嘿，好舒服～', '再摸摸嘛', '喜欢你']);
+      animClass = 'shake';
+    }
+    pet.careDates[currentKey] = 1;
+    const after = stageOf(pet.exp);
+    if (after.min > before.min) {
+      msg = pick(['哇！我长大了一点！', '看，我又长高了！']) + '（' + after.name + '）';
+    }
+    bubbleText = msg;
+    persist();
+    renderPet();
+    if (archiveHandle) writeArchive();
+    setTimeout(() => { animClass = ''; }, 600);
+  }
+
+  // ---------- 导出 / 恢复 ----------
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function snapshotLines() {
+    const stage = stageOf(pet.exp);
+    return [
+      '名字：' + pet.name,
+      '阶段：' + stage.name + ' ' + stage.emoji,
+      '生日：' + pet.bornAt,
+      '来到你身边：第 ' + daysTogether() + ' 天',
+      '饱食：' + Math.round(pet.hunger) + ' / 100',
+      '心情：' + Math.round(pet.mood) + ' / 100',
+      '成长值：' + pet.exp + '（今日 ' + pet.expToday + ' / ' + DAILY_EXP_CAP + '）',
+      '累计：喂食 ' + pet.fed + ' 次 · 玩耍 ' + pet.played + ' 次 · 摸摸 ' + pet.petted + ' 次',
+      '陪伴：' + Object.keys(pet.careDates).length + ' 天，连续 ' + streakOf(pet) + ' 天'
+    ];
+  }
+
+  function buildExportHtml() {
+    const stage = stageOf(pet.exp);
+    const rows = snapshotLines().map((l) => '<div class="row">' + esc(l) + '</div>').join('\n');
+    return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+      '<title>电子宠物 · ' + esc(pet.name) + '</title>\n<style>\n' +
+      'body{margin:0;background:#f6f2ea;color:#2b2926;line-height:1.8;font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif}\n' +
+      '.wrap{max-width:640px;margin:0 auto;padding:40px 20px 80px}\n' +
+      '.brand{font-size:12px;letter-spacing:.2em;color:#8a8379}\n' +
+      'h1{font-size:28px;letter-spacing:.06em;margin:4px 0 24px}\n' +
+      '.pet{background:#fffdf9;border:1px solid #e7e0d4;border-radius:16px;padding:24px;text-align:center}\n' +
+      '.face{font-size:74px;line-height:1.2}\n' +
+      '.name{font-size:20px;font-weight:600}\n' +
+      '.sub{font-size:13px;color:#8a8379;margin-bottom:14px}\n' +
+      '.rows{text-align:left;font-size:14px;border-top:1px dashed #e7e0d4;padding-top:12px}\n' +
+      '.row{padding:2px 0}\n' +
+      '.foot{text-align:center;font-size:12px;color:#8a8379;margin-top:30px}\n' +
+      '</style>\n</head>\n<body>\n<div class="wrap">\n' +
+      '<div class="brand">SparkLab</div>\n<h1>电子宠物</h1>\n' +
+      '<div class="pet"><div class="face">' + stage.emoji + '</div>' +
+      '<div class="name">' + esc(pet.name) + '</div>' +
+      '<div class="sub">' + esc(stage.name) + ' · 来到你身边第 ' + daysTogether() + ' 天</div>' +
+      '<div class="rows">\n' + rows + '\n</div></div>\n' +
+      '<div class="foot">导出于 ' + dateKey(new Date()) + ' ' + hhmm(new Date()) + '</div>\n' +
+      '</div>\n' +
+      '<script id="pet-data" type="application/json">' + JSON.stringify(pet).replace(/</g, '\\u003c') + '<\/script>\n' +
+      '</body>\n</html>';
+  }
+
+  function buildMd() {
+    const stage = stageOf(pet.exp);
+    const lines = ['# 电子宠物 · ' + pet.name, '', stage.emoji + ' ' + stage.name, ''];
+    snapshotLines().forEach((l) => lines.push('- ' + l));
+    lines.push('');
+    return lines.join('\n') + '\n<!-- pet-data:' + b64Encode(JSON.stringify(pet)) + ' -->\n';
+  }
+
+  function download(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  async function saveFile(filename, content, mime, description, ext) {
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{ description: description, accept: {} }].map((t) => {
+            t.accept[mime] = [ext];
+            return t;
+          })
+        });
+        const writable = await handle.createWritable();
+        await writable.write(new Blob([content], { type: mime }));
+        await writable.close();
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+      }
+    }
+    download(filename, content, mime);
+    return true;
+  }
+
+  function flash(btn, text) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    if (!text) {
+      btn.textContent = btn.dataset.label;
+      return;
+    }
+    btn.textContent = text;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1800);
+  }
+
+  async function exportHtml() {
+    if (!pet) {
+      alert('还没有宠物，没什么可导出的。');
+      return;
+    }
+    const ok = await saveFile('电子宠物-' + currentKey + '.html', buildExportHtml(), 'text/html', '网页文件', '.html');
+    if (ok) flash($('exportHtmlBtn'), '已保存 ✓');
+  }
+
+  async function exportMd() {
+    if (!pet) {
+      alert('还没有宠物，没什么可导出的。');
+      return;
+    }
+    const ok = await saveFile('电子宠物-' + currentKey + '.md', buildMd(), 'text/markdown', 'Markdown 文件', '.md');
+    if (ok) flash($('exportMdBtn'), '已保存 ✓');
+  }
+
+  function b64Encode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+  function b64Decode(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function parseImport(text) {
+    const jm = text.match(/<script[^>]*id=["']pet-data["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (jm) {
+      try {
+        const p = normalizePet(JSON.parse(jm[1]));
+        if (p) return p;
+      } catch (e) {}
+    }
+    const bm = text.match(/<!--\s*pet-data:([A-Za-z0-9+/=\s]+)/);
+    if (bm) {
+      try {
+        const p = normalizePet(JSON.parse(b64Decode(bm[1].replace(/\s+/g, ''))));
+        if (p) return p;
+      } catch (e) {}
+    }
+    if (/^\s*\{/.test(text)) {
+      try {
+        const p = normalizePet(JSON.parse(text));
+        if (p) return p;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function handleImportFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const incoming = parseImport(text);
+      if (!incoming) {
+        alert('这个文件里没认出宠物记录。\n请选择本程序导出或自动存档的 .html / .md 文件。');
+        return;
+      }
+      const msg = pet
+        ? ('文件里是一只叫「' + incoming.name + '」的宠物。\n\n用文件里的宠物覆盖现在的「' + pet.name + '」吗？（当前宠物会被替换）')
+        : ('文件里是一只叫「' + incoming.name + '」的宠物。\n\n领养它吗？');
+      if (!confirm(msg)) return;
+      pet = applyDecay(incoming);
+      bubbleText = '我回来啦！';
+      animClass = 'bounce';
+      persist();
+      renderPet();
+      if (archiveHandle) writeArchive();
+      alert('已恢复「' + pet.name + '」。');
+    };
+    reader.onerror = () => alert('读取文件失败，请再试一次。');
+    reader.readAsText(file, 'utf-8');
+  }
+
+  // ---------- 自动存档到指定文件 ----------
+  const IDB_NAME = 'sparklab-pet';
+  const IDB_STORE = 'files';
+
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => { req.result.createObjectStore(IDB_STORE); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbSet(key, val) {
+    const d = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(val, key);
+      tx.oncomplete = () => { d.close(); resolve(); };
+      tx.onerror = () => { d.close(); reject(tx.error); };
+    });
+  }
+  async function idbGet(key) {
+    const d = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const req = d.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => { d.close(); resolve(req.result); };
+      req.onerror = () => { d.close(); reject(req.error); };
+    });
+  }
+  async function idbDel(key) {
+    const d = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete = () => { d.close(); resolve(); };
+      tx.onerror = () => { d.close(); reject(tx.error); };
+    });
+  }
+
+  function archiveContentFor(name) {
+    if (/\.html?$/i.test(name)) {
+      return { content: buildExportHtml(), mime: 'text/html' };
+    }
+    return { content: buildMd(), mime: 'text/markdown' };
+  }
+
+  async function writeArchive() {
+    if (!archiveHandle || !pet) return;
+    if (archiveBusy) { archivePending = true; return; }
+    archiveBusy = true;
+    try {
+      let perm = 'granted';
+      try { perm = await archiveHandle.queryPermission({ mode: 'readwrite' }); } catch (e) {}
+      if (perm !== 'granted') {
+        $('archiveGrantBtn').hidden = false;
+        $('archiveStatus').textContent = '存档文件：' + archiveName + '（点“开启自动存档”重新允许写入）';
+        return;
+      }
+      const out = archiveContentFor(archiveHandle.name);
+      const writable = await archiveHandle.createWritable();
+      await writable.write(new Blob([out.content], { type: out.mime + ';charset=utf-8' }));
+      await writable.close();
+      $('archiveGrantBtn').hidden = true;
+      $('archiveStatus').textContent = '已自动存档到 ' + archiveName + ' · ' + hhmm(new Date());
+    } catch (err) {
+      $('archiveStatus').textContent = '存档失败：' + (err && err.message ? err.message : '未知错误');
+    } finally {
+      archiveBusy = false;
+      if (archivePending) { archivePending = false; writeArchive(); }
+    }
+  }
+
+  async function pickArchive() {
+    if (!window.showSaveFilePicker) {
+      alert('这个浏览器不支持选择存档文件，请用 Edge 或 Chrome 打开。');
+      return;
+    }
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: '电子宠物.html',
+        types: [
+          { description: '网页文件', accept: { 'text/html': ['.html'] } },
+          { description: 'Markdown 文件', accept: { 'text/markdown': ['.md'] } }
+        ]
+      });
+      archiveHandle = handle;
+      archiveName = handle.name;
+      try { await idbSet('archiveFile', handle); } catch (e) {}
+      $('archivePickBtn').textContent = '更换文件…';
+      $('archiveStopBtn').hidden = false;
+      $('archiveGrantBtn').hidden = true;
+      await writeArchive();
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      alert('选择文件失败：' + (err && err.message ? err.message : '未知错误'));
+    }
+  }
+
+  async function grantArchive() {
+    if (!archiveHandle) return;
+    try {
+      const state = await archiveHandle.requestPermission({ mode: 'readwrite' });
+      if (state === 'granted') {
+        $('archiveGrantBtn').hidden = true;
+        await writeArchive();
+      } else {
+        $('archiveStatus').textContent = '没有获得写入权限';
+      }
+    } catch (err) {
+      $('archiveStatus').textContent = '授权失败：' + (err && err.message ? err.message : '未知错误');
+    }
+  }
+
+  async function stopArchive() {
+    archiveHandle = null;
+    archiveName = '';
+    try { await idbDel('archiveFile'); } catch (e) {}
+    $('archivePickBtn').textContent = '选择存档文件…';
+    $('archiveStopBtn').hidden = true;
+    $('archiveGrantBtn').hidden = true;
+    $('archiveStatus').textContent = '自动存档到文件：未开启';
+  }
+
+  async function restoreArchive() {
+    let handle = null;
+    try { handle = await idbGet('archiveFile'); } catch (e) {}
+    if (!handle) return;
+    archiveHandle = handle;
+    archiveName = handle.name;
+    $('archivePickBtn').textContent = '更换文件…';
+    $('archiveStopBtn').hidden = false;
+    let perm = 'prompt';
+    try { perm = await handle.queryPermission({ mode: 'readwrite' }); } catch (e) {}
+    if (perm === 'granted') {
+      $('archiveStatus').textContent = '自动存档到 ' + archiveName;
+      $('archiveGrantBtn').hidden = true;
+    } else {
+      $('archiveGrantBtn').hidden = false;
+      $('archiveStatus').textContent = '存档文件：' + archiveName + '（点“开启自动存档”重新允许写入）';
+    }
+  }
+
+  // ---------- 深色 / 浅色 ----------
+  const THEME_KEY = 'sparklab.theme';
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const btn = $('themeBtn');
+    if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  }
+  function initTheme() {
+    let theme = null;
+    try { theme = localStorage.getItem(THEME_KEY); } catch (e) {}
+    if (theme !== 'dark' && theme !== 'light') {
+      theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    applyTheme(theme);
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  }
+  if (window.self !== window.top) {
+    document.documentElement.classList.add('embedded');
+    window.addEventListener('message', (ev) => {
+      const d = ev.data;
+      if (d && d.type === 'sparklab-theme' && (d.theme === 'dark' || d.theme === 'light')) applyTheme(d.theme);
+    });
+  }
+
+  function init() {
+    initTheme();
+    renderHeader();
+    if (pet) {
+      applyDecay(pet);
+      persist();
+    }
+    renderPet();
+
+    $('themeBtn').addEventListener('click', toggleTheme);
+    $('exportHtmlBtn').addEventListener('click', exportHtml);
+    $('exportMdBtn').addEventListener('click', exportMd);
+    $('importBtn').addEventListener('click', () => $('importInput').click());
+    $('importInput').addEventListener('change', () => {
+      const file = $('importInput').files && $('importInput').files[0];
+      $('importInput').value = '';
+      if (file) handleImportFile(file);
+    });
+    $('archivePickBtn').addEventListener('click', pickArchive);
+    $('archiveGrantBtn').addEventListener('click', grantArchive);
+    $('archiveStopBtn').addEventListener('click', stopArchive);
+
+    restoreArchive();
+    if (!window.showSaveFilePicker) {
+      const bar = document.querySelector('.archive-bar');
+      if (bar) bar.hidden = true;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

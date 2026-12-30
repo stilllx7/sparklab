@@ -1,7 +1,7 @@
 {
   "name": "SparkLab",
   "short_name": "SparkLab",
-  "description": "每日一问 · 极简记账 · 每日一签",
+  "description": "每日一问 · 极简记账 · 每日一签 · 电子宠物",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
