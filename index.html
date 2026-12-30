@@ -103,6 +103,7 @@
     <div class="spacer"></div>
     <button id="installBtn" class="rail-btn" type="button" title="添加到桌面" aria-label="添加到桌面">＋</button>
     <button id="themeBtn" class="rail-btn" type="button" title="切换深色 / 浅色模式" aria-label="切换深色 / 浅色模式">🌙</button>
+    <button id="fsBtn" class="rail-btn" type="button" title="全屏" aria-label="全屏">⤢</button>
   </aside>
   <main class="stage">
     <iframe id="frameJournal" class="frame" src="./daily-journal/index.html" title="每日一问"></iframe>
@@ -198,6 +199,7 @@
       const ua = navigator.userAgent || '';
       const isQuark = /Quark/i.test(ua);
       const isQQ = /MQQBrowser|QQBrowser/i.test(ua);
+      const isHuawei = /HuaweiBrowser|HarmonyOS|OpenHarmony|ArkWeb/i.test(ua);
       if (isQuark || isQQ) {
         const name = isQuark ? '夸克浏览器' : 'QQ 浏览器';
         body.innerHTML = '<p class="tip" style="font-size:14px;color:var(--ink);margin:0">当前是 <b>' + name + '</b>，它不支持 PWA 安装，没法把 SparkLab 加成全屏 App。</p>' +
@@ -208,6 +210,12 @@
           '<li>粘贴打开后，点这个 ＋ 或浏览器菜单里的「添加到主屏幕」</li>' +
           '</ol>' +
           '<p class="tip">加好后固定从桌面图标打开，像 App 一样用。</p>';
+      } else if (isHuawei) {
+        body.innerHTML = '<p class="tip" style="font-size:14px;color:var(--ink);margin:0">鸿蒙 / 华为自带浏览器只能把网页加为普通快捷方式（打开后仍带地址栏和浏览器按钮），不支持全屏 PWA。</p>' +
+          '<ol>' +
+          '<li>点页面上的 <b>⤢ 全屏</b> 按钮，可以临时全屏使用（每次打开点一下）</li>' +
+          '<li>想彻底像 App 一样全屏：换支持「安装应用」的浏览器（如 Edge）打开本页，再从浏览器菜单里安装 / 添加到主屏幕</li>' +
+          '</ol>';
       } else if (isIOS()) {
         body.innerHTML = '<ol>' +
           '<li>长按页面或地址栏里的网址</li>' +
@@ -249,6 +257,42 @@
     $('installHelp').addEventListener('click', (ev) => {
       if (ev.target === $('installHelp')) $('installHelp').hidden = true;
     });
+
+    // 全屏切换（浏览器里用：藏掉地址栏和浏览器按钮）
+    function fsOn() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+    function syncFsBtn() {
+      const b = $('fsBtn');
+      if (!b) return;
+      const on = fsOn();
+      b.classList.toggle('active', on);
+      b.title = on ? '退出全屏' : '全屏';
+      b.setAttribute('aria-label', on ? '退出全屏' : '全屏');
+      b.textContent = on ? '⤡' : '⤢';
+    }
+    const canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    if (!canFs || isStandalone()) {
+      $('fsBtn').hidden = true;
+    } else {
+      $('fsBtn').addEventListener('click', () => {
+        const el = document.documentElement;
+        if (fsOn()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) { try { exit.call(document); } catch (e) {} }
+        } else {
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req) {
+            try {
+              const p = req.call(el);
+              if (p && p.catch) p.catch(() => {});
+            } catch (e) {}
+          }
+        }
+      });
+      document.addEventListener('fullscreenchange', syncFsBtn);
+      document.addEventListener('webkitfullscreenchange', syncFsBtn);
+    }
 
     document.documentElement.setAttribute('data-theme', theme);
     $('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
