@@ -112,6 +112,18 @@
   .ghost-btn:hover{color:var(--accent);border-color:var(--accent)}
   .btn-sm{padding:4px 14px;font-size:13px}
 
+  /* 分类统计图 */
+  .chart-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .type-toggle.mini{padding:2px;margin-bottom:0}
+  .type-toggle.mini .type-btn{padding:3px 12px;font-size:13px}
+  .cat-chart{display:flex;flex-direction:column;gap:13px}
+  .cat-row{display:flex;flex-direction:column;gap:5px}
+  .cat-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
+  .cat-amtwrap{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .cat-pct{color:var(--muted);font-weight:400;font-size:12px;margin-left:5px}
+  .cat-track{height:8px;background:var(--accent-soft);border-radius:4px;overflow:hidden}
+  .cat-bar{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:4px}
+
   /* 明细 */
   .list-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
   .section-title{font-size:14px;letter-spacing:.2em;color:var(--muted);font-weight:500;margin:0}
@@ -128,6 +140,15 @@
   .txn-amt.income{color:var(--income)}
   .txn-del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px 4px}
   .txn-del:hover{color:var(--accent)}
+  .txn-editbtn{border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:2px 4px}
+  .txn-editbtn:hover{color:var(--accent)}
+  .txn-editing{padding:12px 0;border-top:1px dashed var(--line)}
+  .day-head + .txn-editing{border-top:none;padding-top:4px}
+  .edit-grid{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px}
+  .edit-grid .field-label{flex:1;min-width:110px}
+  .edit-grid .field-label.w-amount{flex:0 0 120px}
+  .edit-grid .edit-cat{min-width:110px}
+  .edit-actions{display:flex;gap:8px;align-items:center}
   .empty{color:var(--muted);font-size:14px;padding:14px 2px 4px}
 
   /* 数据 */
@@ -174,6 +195,17 @@
         <span>收入 <b id="totalIncome">¥0.00</b></span>
         <span>结余 <b id="totalBalance">¥0.00</b></span>
       </div>
+    </section>
+
+    <section class="card">
+      <div class="chart-head">
+        <h2 id="chartTitle" class="section-title">这个月花在哪了</h2>
+        <div class="type-toggle mini" role="group" aria-label="统计类型">
+          <button id="chartExpense" class="type-btn" type="button">支出</button>
+          <button id="chartIncome" class="type-btn" type="button">收入</button>
+        </div>
+      </div>
+      <div id="catChart" class="cat-chart"></div>
     </section>
 
     <section class="card">
@@ -261,6 +293,8 @@
   let viewMonth = currentKey.slice(0, 7);
   let curType = 'expense';
   let curCat = '';
+  let chartType = 'expense';
+  let editingId = null;
   let archiveHandle = null;
   let archiveName = '';
   let archiveBusy = false;
@@ -397,6 +431,16 @@
     amt.className = 'txn-amt' + (t.type === 'income' ? ' income' : '');
     amt.textContent = (t.type === 'income' ? '+' : '-') + fmtMoney(t.amountCents);
 
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'txn-editbtn';
+    edit.title = '编辑';
+    edit.textContent = '✎';
+    edit.addEventListener('click', () => {
+      editingId = t.id;
+      renderList();
+    });
+
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'txn-del';
@@ -409,8 +453,225 @@
     row.appendChild(emoji);
     row.appendChild(main);
     row.appendChild(amt);
+    row.appendChild(edit);
     row.appendChild(del);
     return row;
+  }
+
+  function txnEditEl(t) {
+    const box = document.createElement('div');
+    box.className = 'txn-editing';
+
+    let eType = t.type;
+    let eCat = t.category;
+
+    const grid1 = document.createElement('div');
+    grid1.className = 'edit-grid';
+
+    const typeToggle = document.createElement('div');
+    typeToggle.className = 'type-toggle mini';
+    const btnExp = document.createElement('button');
+    btnExp.type = 'button';
+    btnExp.className = 'type-btn';
+    btnExp.textContent = '支出';
+    const btnInc = document.createElement('button');
+    btnInc.type = 'button';
+    btnInc.className = 'type-btn';
+    btnInc.textContent = '收入';
+    typeToggle.appendChild(btnExp);
+    typeToggle.appendChild(btnInc);
+
+    const catSel = document.createElement('select');
+    catSel.className = 'field-input edit-cat';
+
+    function fillCats() {
+      catSel.innerHTML = '';
+      CATS[eType].forEach((c) => {
+        const o = document.createElement('option');
+        o.value = c.name;
+        o.textContent = c.emoji + ' ' + c.name;
+        catSel.appendChild(o);
+      });
+      if (!CATS[eType].some((c) => c.name === eCat)) eCat = '其他';
+      catSel.value = eCat;
+    }
+    function syncType() {
+      btnExp.classList.toggle('active', eType === 'expense');
+      btnInc.classList.toggle('active', eType === 'income');
+    }
+    btnExp.addEventListener('click', () => { eType = 'expense'; syncType(); fillCats(); });
+    btnInc.addEventListener('click', () => { eType = 'income'; syncType(); fillCats(); });
+    catSel.addEventListener('change', () => { eCat = catSel.value; });
+    syncType();
+    fillCats();
+
+    const wrapType = document.createElement('div');
+    wrapType.className = 'field-label';
+    wrapType.textContent = '类型 · 分类';
+    const typeLine = document.createElement('div');
+    typeLine.style.display = 'flex';
+    typeLine.style.gap = '8px';
+    typeLine.style.flexWrap = 'wrap';
+    typeLine.appendChild(typeToggle);
+    typeLine.appendChild(catSel);
+    wrapType.appendChild(typeLine);
+
+    const amtLabel = document.createElement('label');
+    amtLabel.className = 'field-label w-amount';
+    amtLabel.textContent = '金额';
+    const amtInput = document.createElement('input');
+    amtInput.className = 'field-input';
+    amtInput.type = 'text';
+    amtInput.inputMode = 'decimal';
+    amtInput.autocomplete = 'off';
+    amtInput.value = String(t.amountCents / 100);
+    amtLabel.appendChild(amtInput);
+
+    const dateLabel = document.createElement('label');
+    dateLabel.className = 'field-label';
+    dateLabel.textContent = '日期';
+    const dateInput = document.createElement('input');
+    dateInput.className = 'field-input';
+    dateInput.type = 'date';
+    dateInput.max = currentKey;
+    dateInput.value = t.date;
+    dateLabel.appendChild(dateInput);
+
+    grid1.appendChild(wrapType);
+    grid1.appendChild(amtLabel);
+    grid1.appendChild(dateLabel);
+
+    const grid2 = document.createElement('div');
+    grid2.className = 'edit-grid';
+    const noteLabel = document.createElement('label');
+    noteLabel.className = 'field-label';
+    noteLabel.style.flex = '1';
+    noteLabel.textContent = '备注';
+    const noteInput = document.createElement('input');
+    noteInput.className = 'field-input';
+    noteInput.type = 'text';
+    noteInput.maxLength = 80;
+    noteInput.placeholder = '写点什么（可选）';
+    noteInput.value = t.note || '';
+    noteLabel.appendChild(noteInput);
+    grid2.appendChild(noteLabel);
+
+    const actions = document.createElement('div');
+    actions.className = 'edit-actions';
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'primary-btn btn-sm';
+    saveBtn.textContent = '保存';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'ghost-btn btn-sm';
+    cancelBtn.textContent = '取消';
+    const editHint = document.createElement('span');
+    editHint.className = 'save-state';
+    actions.appendChild(saveBtn);
+    actions.appendChild(cancelBtn);
+    actions.appendChild(editHint);
+
+    function doSave() {
+      const raw = amtInput.value.trim();
+      if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
+        editHint.textContent = '金额格式不对，比如 25 或 12.5';
+        amtInput.focus();
+        return;
+      }
+      const cents = Math.round(parseFloat(raw) * 100);
+      if (cents <= 0 || cents > 9999999999) {
+        editHint.textContent = '金额要大于 0';
+        amtInput.focus();
+        return;
+      }
+      const date = dateInput.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        editHint.textContent = '请选一个日期';
+        return;
+      }
+      const target = txns.find((x) => x.id === t.id);
+      if (target) {
+        target.type = eType;
+        target.category = eCat || '其他';
+        target.amountCents = cents;
+        target.date = date;
+        target.note = noteInput.value.trim();
+      }
+      editingId = null;
+      viewMonth = date.slice(0, 7);
+      afterChange();
+    }
+    saveBtn.addEventListener('click', doSave);
+    cancelBtn.addEventListener('click', () => { editingId = null; renderList(); });
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        doSave();
+      }
+    });
+
+    box.appendChild(grid1);
+    box.appendChild(grid2);
+    box.appendChild(actions);
+    return box;
+  }
+
+  function renderChart() {
+    $('chartExpense').classList.toggle('active', chartType === 'expense');
+    $('chartIncome').classList.toggle('active', chartType === 'income');
+    $('chartTitle').textContent = chartType === 'income' ? '这个月的收入从哪来' : '这个月花在哪了';
+    const box = $('catChart');
+    box.innerHTML = '';
+    const sums = {};
+    let total = 0;
+    txns.forEach((t) => {
+      if (t.date.slice(0, 7) !== viewMonth || t.type !== chartType) return;
+      sums[t.category] = (sums[t.category] || 0) + t.amountCents;
+      total += t.amountCents;
+    });
+    const items = Object.keys(sums)
+      .map((name) => ({ name: name, cents: sums[name] }))
+      .sort((a, b) => b.cents - a.cents);
+    if (!items.length) {
+      const p = document.createElement('div');
+      p.className = 'empty';
+      p.textContent = chartType === 'income' ? '这个月还没有收入。' : '这个月还没有支出。';
+      box.appendChild(p);
+      return;
+    }
+    items.forEach((it) => {
+      const pct = total ? (it.cents / total * 100) : 0;
+      const pctText = pct < 1 ? '<1%' : Math.round(pct) + '%';
+      const row = document.createElement('div');
+      row.className = 'cat-row';
+      row.title = it.name + ' ' + fmtMoney(it.cents) + ' · ' + pctText;
+
+      const top = document.createElement('div');
+      top.className = 'cat-top';
+      const nameEl = document.createElement('span');
+      nameEl.textContent = catEmoji(chartType, it.name) + ' ' + it.name;
+      const right = document.createElement('span');
+      right.className = 'cat-amtwrap';
+      right.textContent = fmtMoney(it.cents);
+      const pctEl = document.createElement('span');
+      pctEl.className = 'cat-pct';
+      pctEl.textContent = pctText;
+      right.appendChild(pctEl);
+      top.appendChild(nameEl);
+      top.appendChild(right);
+
+      const track = document.createElement('div');
+      track.className = 'cat-track';
+      const bar = document.createElement('div');
+      bar.className = 'cat-bar';
+      bar.style.width = pct + '%';
+      track.appendChild(bar);
+
+      row.appendChild(top);
+      row.appendChild(track);
+      box.appendChild(row);
+    });
   }
 
   function renderList() {
@@ -451,7 +712,7 @@
       head.appendChild(left);
       head.appendChild(right);
       wrap.appendChild(head);
-      g.items.forEach((t) => wrap.appendChild(txnEl(t)));
+      g.items.forEach((t) => wrap.appendChild(editingId === t.id ? txnEditEl(t) : txnEl(t)));
       box.appendChild(wrap);
     });
   }
@@ -461,6 +722,7 @@
     renderSummary();
     renderType();
     renderCats();
+    renderChart();
     renderList();
   }
 
@@ -470,6 +732,7 @@
     renderSummary();
     renderType();
     renderCats();
+    renderChart();
     renderList();
     if (archiveHandle) writeArchive();
   }
@@ -518,6 +781,7 @@
 
   function deleteTxn(id) {
     txns = txns.filter((t) => t.id !== id);
+    if (editingId === id) editingId = null;
     afterChange();
   }
 
@@ -966,9 +1230,11 @@
     });
     $('addBtn').addEventListener('click', addTxn);
 
-    $('prevMonth').addEventListener('click', () => { viewMonth = shiftMonth(viewMonth, -1); renderMonthUI(); renderSummary(); renderList(); });
-    $('nextMonth').addEventListener('click', () => { viewMonth = shiftMonth(viewMonth, 1); renderMonthUI(); renderSummary(); renderList(); });
-    $('backThisMonth').addEventListener('click', () => { viewMonth = currentKey.slice(0, 7); renderMonthUI(); renderSummary(); renderList(); });
+    $('prevMonth').addEventListener('click', () => { viewMonth = shiftMonth(viewMonth, -1); editingId = null; renderMonthUI(); renderSummary(); renderChart(); renderList(); });
+    $('nextMonth').addEventListener('click', () => { viewMonth = shiftMonth(viewMonth, 1); editingId = null; renderMonthUI(); renderSummary(); renderChart(); renderList(); });
+    $('backThisMonth').addEventListener('click', () => { viewMonth = currentKey.slice(0, 7); editingId = null; renderMonthUI(); renderSummary(); renderChart(); renderList(); });
+    $('chartExpense').addEventListener('click', () => { chartType = 'expense'; renderChart(); });
+    $('chartIncome').addEventListener('click', () => { chartType = 'income'; renderChart(); });
 
     $('themeBtn').addEventListener('click', toggleTheme);
     $('exportHtmlBtn').addEventListener('click', exportHtml);

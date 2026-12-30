@@ -174,6 +174,22 @@
   .cal-num{font-size:15px;font-variant-numeric:tabular-nums;line-height:1.2}
   .cal-mark{font-size:12px;line-height:1}
 
+  /* 月度回顾 */
+  .review-card{margin-top:24px;padding:20px 22px}
+  .rev-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .rev-stat{flex:1;min-width:92px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .rev-num{font-size:24px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+  .rev-lab{font-size:12px;color:var(--muted)}
+  .rev-sub-title{font-size:12px;letter-spacing:.15em;color:var(--muted);margin:16px 0 8px}
+  .mood-row{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:7px}
+  .mood-name{flex:none;width:62px}
+  .mood-track{flex:1;height:8px;background:var(--accent-soft);border-radius:4px;overflow:hidden}
+  .mood-bar{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:4px}
+  .mood-count{flex:none;min-width:40px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .rev-q{display:flex;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .rev-q:last-child{border-bottom:none}
+  .rev-q-date{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
+
   /* 过去 + 搜索 */
   .history{margin-top:40px}
   .history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap}
@@ -289,6 +305,15 @@
         <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
       </div>
       <div id="calGrid" class="cal-grid"></div>
+    </section>
+
+    <section class="card review-card">
+      <div class="cal-head">
+        <button id="revPrev" class="ghost-btn" type="button">‹ 上月</button>
+        <div id="revTitle" class="cal-title"></div>
+        <button id="revNext" class="ghost-btn" type="button">下月 ›</button>
+      </div>
+      <div id="reviewBody"></div>
     </section>
 
     <section class="history">
@@ -502,6 +527,7 @@
   let editingId = null;
   let calY = today.getFullYear();
   let calM = today.getMonth();
+  let revMonth = currentKey.slice(0, 7);
   let archiveHandle = null;
   let archiveName = '';
   let archiveBusy = false;
@@ -844,6 +870,129 @@
     }
   }
 
+  function monthTitleText(mk) {
+    const p = mk.split('-').map(Number);
+    return p[0] + ' 年 ' + p[1] + ' 月';
+  }
+  function shiftMonth(mk, delta) {
+    const p = mk.split('-').map(Number);
+    let y = p[0], m = p[1] + delta;
+    while (m < 1) { m += 12; y--; }
+    while (m > 12) { m -= 12; y++; }
+    return y + '-' + pad2(m);
+  }
+
+  function renderReview() {
+    $('revTitle').textContent = monthTitleText(revMonth) + ' · 回顾';
+    const box = $('reviewBody');
+    box.innerHTML = '';
+    const days = Object.keys(db)
+      .filter((k) => k.slice(0, 7) === revMonth && db[k] && db[k].entries && db[k].entries.length)
+      .sort();
+    if (!days.length) {
+      const p = document.createElement('div');
+      p.className = 'empty';
+      p.textContent = '这个月还没有记录。';
+      box.appendChild(p);
+      return;
+    }
+
+    let entriesCount = 0;
+    days.forEach((k) => { entriesCount += db[k].entries.length; });
+
+    let longest = 0, streak = 0, prev = null;
+    days.forEach((k) => {
+      if (prev && Math.round((parseKey(k) - parseKey(prev)) / 86400000) === 1) streak++;
+      else streak = 1;
+      if (streak > longest) longest = streak;
+      prev = k;
+    });
+
+    const stats = document.createElement('div');
+    stats.className = 'rev-stats';
+    [
+      { num: days.length, lab: '写了几天' },
+      { num: longest, lab: '最长连续' },
+      { num: entriesCount, lab: '记录条数' }
+    ].forEach((s) => {
+      const tile = document.createElement('div');
+      tile.className = 'rev-stat';
+      const n = document.createElement('div');
+      n.className = 'rev-num';
+      n.textContent = s.num;
+      const l = document.createElement('div');
+      l.className = 'rev-lab';
+      l.textContent = s.lab;
+      tile.appendChild(n);
+      tile.appendChild(l);
+      stats.appendChild(tile);
+    });
+    box.appendChild(stats);
+
+    const moodCounts = {};
+    days.forEach((k) => {
+      db[k].entries.forEach((n) => {
+        if (n.mood && MOODS.some((m) => m.id === n.mood)) {
+          moodCounts[n.mood] = (moodCounts[n.mood] || 0) + 1;
+        }
+      });
+    });
+    const moodTotal = MOODS.reduce((s, m) => s + (moodCounts[m.id] || 0), 0);
+
+    const moodTitle = document.createElement('div');
+    moodTitle.className = 'rev-sub-title';
+    moodTitle.textContent = '心情分布';
+    box.appendChild(moodTitle);
+    if (!moodTotal) {
+      const p = document.createElement('div');
+      p.className = 'empty';
+      p.textContent = '这个月还没有选过心情。';
+      box.appendChild(p);
+    } else {
+      MOODS.forEach((m) => {
+        const c = moodCounts[m.id] || 0;
+        if (!c) return;
+        const pct = c / moodTotal * 100;
+        const row = document.createElement('div');
+        row.className = 'mood-row';
+        row.title = m.emoji + ' ' + m.label + ' ' + c + ' 次 · ' + Math.round(pct) + '%';
+        const name = document.createElement('span');
+        name.className = 'mood-name';
+        name.textContent = m.emoji + ' ' + m.label;
+        const track = document.createElement('div');
+        track.className = 'mood-track';
+        const bar = document.createElement('div');
+        bar.className = 'mood-bar';
+        bar.style.width = pct + '%';
+        track.appendChild(bar);
+        const count = document.createElement('span');
+        count.className = 'mood-count';
+        count.textContent = c + ' 次';
+        row.appendChild(name);
+        row.appendChild(track);
+        row.appendChild(count);
+        box.appendChild(row);
+      });
+    }
+
+    const qTitle = document.createElement('div');
+    qTitle.className = 'rev-sub-title';
+    qTitle.textContent = '这个月回答过的问题';
+    box.appendChild(qTitle);
+    days.forEach((k) => {
+      const row = document.createElement('div');
+      row.className = 'rev-q';
+      const d = document.createElement('span');
+      d.className = 'rev-q-date';
+      d.textContent = prettyDate(k);
+      const q = document.createElement('span');
+      q.textContent = db[k].question || getQuestion(k);
+      row.appendChild(d);
+      row.appendChild(q);
+      box.appendChild(row);
+    });
+  }
+
   function renderModal() {
     const e = db[modalKey];
     const entries = e ? e.entries : [];
@@ -884,6 +1033,7 @@
     renderToday();
     renderHistory();
     renderCalendar();
+    renderReview();
     if (modalKey) renderModal();
     if (archiveHandle) writeArchive();
   }
@@ -1529,6 +1679,7 @@
     renderToday();
     renderHistory();
     renderCalendar();
+    renderReview();
     try {
       const draft = localStorage.getItem(DRAFT_KEY);
       if (draft) $('answer').value = draft;
@@ -1566,6 +1717,14 @@
       calM++;
       if (calM > 11) { calM = 0; calY++; }
       renderCalendar();
+    });
+    $('revPrev').addEventListener('click', () => {
+      revMonth = shiftMonth(revMonth, -1);
+      renderReview();
+    });
+    $('revNext').addEventListener('click', () => {
+      revMonth = shiftMonth(revMonth, 1);
+      renderReview();
     });
     $('searchInput').addEventListener('input', renderHistory);
     $('calJump').max = currentKey;
