@@ -55,6 +55,8 @@
     box-shadow:0 4px 20px rgba(60,40,20,.05);
   }
   .q-label{font-size:12px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .q-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .q-head .q-label{margin-bottom:0}
   .question{font-size:22px;font-weight:600;min-height:33px;margin-bottom:16px}
   .timeline{margin-bottom:18px}
   .empty-today{color:var(--muted);font-size:14px;margin:0 0 6px}
@@ -248,7 +250,10 @@
 
   <main>
     <section class="card">
-      <div class="q-label">今日一问</div>
+      <div class="q-head">
+        <div class="q-label">今日一问</div>
+        <button id="changeQBtn" class="ghost-btn btn-sm" type="button" title="换一个问题">↻ 换一题</button>
+      </div>
       <div id="question" class="question"></div>
 
       <div id="todayList" class="timeline"></div>
@@ -350,7 +355,126 @@
     '今天你想对某个人说但没说出口的话是什么？',
     '今天你原谅了什么？',
     '今天的天气或周围环境，让你有什么感觉？',
-    '随便写点：今天的一个画面、声音或者味道。'
+    '随便写点：今天的一个画面、声音或者味道。',
+    '今天醒来后第一个念头是什么？',
+    '今天让你最有成就感的一刻是什么？',
+    '今天有什么小麻烦，你是怎么解决的？',
+    '今天有没有哪句话让你想了很久？',
+    '今天你陪伴了谁？你们聊了什么？',
+    '今天你觉得最舒服的一刻是什么时候？',
+    '今天有什么让你觉得“真巧”的事？',
+    '今天你注意到了什么平时忽略的东西？',
+    '今天如果能多出一个小时，你想拿来做什么？',
+    '今天你对自己说过一句什么话？',
+    '今天哪件事比预想的顺利？',
+    '今天哪件事比预想的麻烦？',
+    '今天你最想抱怨的一句话是什么？',
+    '今天你被什么打动了？',
+    '今天你做了什么让自己舒服的小事？',
+    '今天有没有一个人让你觉得温暖？',
+    '今天你拒绝了什么？感觉如何？',
+    '今天你答应了什么？',
+    '今天你拖延了什么？',
+    '今天完成了哪件拖了很久的事？',
+    '今天你花了多少时间在手机上？感觉值得吗？',
+    '今天你想戒掉的一个小习惯是什么？',
+    '今天有什么东西让你想买？',
+    '今天你发现了什么省钱或者划算的办法？',
+    '今天你学到了什么生活小窍门？',
+    '今天你听到的最好听的声音是什么？',
+    '今天你走到的最远的地方是哪里？',
+    '今天除了屏幕，你看得最久的是什么？',
+    '今天的天空是什么颜色？',
+    '今天你喝了多少水？',
+    '今天你运动了吗？身体感觉如何？',
+    '今天睡得好吗？现在困不困？',
+    '今天有没有不舒服的地方？',
+    '今天你的心情如果用天气来形容，是什么天气？',
+    '今天你的精力从早到晚是怎么变化的？',
+    '今天你笑得最大声的一次是什么事？',
+    '今天有没有忍住没笑？',
+    '今天你夸过谁？或者想夸谁？',
+    '今天谁夸了你？你当时怎么回应？',
+    '今天有没有让你尴尬的一瞬间？',
+    '今天你有没有做一件“不务正业”的事？',
+    '今天你从别人身上学到了哪一招？',
+    '今天你的工作或者学习里最头疼的是什么？',
+    '今天有什么事情让你觉得很值得做？',
+    '今天你离目标近了一点吗？是哪一点？',
+    '今天有什么计划被打乱了？你怎么应对的？',
+    '今天你给了别人什么建议？',
+    '今天别人给了你什么建议？',
+    '今天有没有一件事你本想解释，后来放弃解释了？',
+    '今天有什么想法你改变主意了？',
+    '今天你对哪件事的态度和昨天不一样？',
+    '今天你回想起来的童年画面是什么？',
+    '今天脑海里突然响起的一首歌是什么？',
+    '今天让你想起某个人的瞬间是什么？',
+    '今天你最想回到过去的哪一年？为什么？',
+    '今天最想对三年前的自己说什么？',
+    '今天最想对未来十年的自己说什么？',
+    '今天如果能拥有一种超能力，你会选什么？想拿它干嘛？',
+    '今天如果不用考虑钱，你最想做什么？',
+    '今天如果能和任何人吃顿饭，你选谁？想聊什么？',
+    '今天如果可以去旅行，你想去哪？',
+    '今天你更想独处还是热闹？',
+    '今天你最想分享给朋友的一件事是什么？',
+    '今天有什么事让你觉得时间过得很快？',
+    '今天什么是你觉得理所当然、其实很珍贵的？',
+    '今天你拥有哪些别人可能没有的东西？',
+    '今天你身边有谁一直在默默对你好？',
+    '今天有没有什么被你忽略的小幸运？',
+    '今天你为未来做了哪件小事？',
+    '今天你给明天留了什么？',
+    '今天如果只保留一个画面，你会保留哪个？',
+    '今天有什么让你觉得“这就是生活”？',
+    '今天你对自己有什么满意的？',
+    '今天你对自己有什么不满意的？',
+    '今天有没有哪一瞬间你觉得自己挺勇敢？',
+    '今天有没有哪一瞬间你有点怂？',
+    '今天你和谁意见不一样？你怎么处理的？',
+    '今天你发现了什么小秘密或者新发现？',
+    '今天你计划之外做了什么？',
+    '今天你收到的东西里，最有意思的是什么？',
+    '今天你发出的消息里，最想撤回的是哪条？',
+    '今天你手机里用得最多的 App 是什么？在干嘛？',
+    '今天你看到的好看的东西是什么？',
+    '今天你遇到什么让你觉得“科技真方便”的瞬间？',
+    '今天你遇到什么让你觉得“还是老办法好”的瞬间？',
+    '今天你学会了用什么东西？',
+    '今天有什么你觉得奇怪但又挺有意思的事？',
+    '今天你在什么事上让自己等一等、别急？',
+    '今天有什么事情你本来很生气，后来不气了？',
+    '今天有什么事情让你有点小骄傲？',
+    '今天你帮了谁一个小忙？',
+    '今天谁帮了你一个小忙？',
+    '今天你欠了谁一句谢谢？',
+    '今天你欠了谁一句对不起？',
+    '今天你有没有单纯地发了会儿呆？',
+    '今天你看到了什么动物或者植物？',
+    '今天你闻到了什么好闻的味道？',
+    '今天你摸到了什么舒服的东西？',
+    '今天你走了多少路？累了没有？',
+    '今天你做了什么重复了很多次的事？',
+    '今天你打破了一个什么小惯性？',
+    '今天你尝试了什么以前没试过的？',
+    '今天你遇到的最大的选择题是什么？',
+    '今天你想象了一下未来的生活，是什么样子的？',
+    '今天你觉得现在的自己缺什么？',
+    '今天你觉得现在的自己有什么已经很好？',
+    '今天你最近想读的一本书是什么？',
+    '今天你最近想看的一部影视是什么？',
+    '今天你最近一次大笑是什么时候？',
+    '今天你最近一次哭是什么时候？',
+    '今天有什么事情让你想起小时候的傻话？',
+    '今天你听过最有道理的一句话是什么？',
+    '今天你想给自己提一个什么小要求？',
+    '今天你想给自己放个什么假？',
+    '今天你希望这周剩下的时间怎样度过？',
+    '今天有什么让你期待的事？',
+    '今天有什么让你紧张的事？后来呢？',
+    '今天你对自己说过多少次“等会儿”？',
+    '今天睡前一分钟属于你，你最想写下什么？'
   ];
 
   const MOODS = [
@@ -362,6 +486,7 @@
   ];
 
   const STORAGE_KEY = 'sparklab.journal.v1';
+  const QUESTION_KEY = 'sparklab.journal.questions';
   const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
   const $ = (id) => document.getElementById(id);
@@ -369,6 +494,7 @@
   const today = new Date();
   const currentKey = dateKey(today);
   const DRAFT_KEY = 'sparklab.journal.draft.' + currentKey;
+  let qMap = loadQuestions();
   let db = load();
   let currentMood = '';
   let modalKey = null;
@@ -390,13 +516,42 @@
     const p = k.split('-').map(Number);
     return new Date(p[0], p[1] - 1, p[2]);
   }
-  function dayOfYear(d) {
-    const start = new Date(d.getFullYear(), 0, 0);
-    return Math.floor((d - start) / 86400000);
+  function loadQuestions() {
+    try {
+      const m = JSON.parse(localStorage.getItem(QUESTION_KEY));
+      return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {};
+    } catch (e) {
+      return {};
+    }
   }
-  function questionFor(k) {
-    const d = parseKey(k);
-    return QUESTIONS[(dayOfYear(d) - 1) % QUESTIONS.length];
+  function persistQuestions() {
+    try { localStorage.setItem(QUESTION_KEY, JSON.stringify(qMap)); } catch (e) {}
+  }
+  function randomQuestion(exclude) {
+    const pool = QUESTIONS.filter((q) => q !== exclude);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  // 某一天的问题：第一次问的时候随机抽一个并存下来，同一天一直不变
+  function getQuestion(k) {
+    if (qMap[k]) return qMap[k];
+    const prevDay = dateKey(new Date(parseKey(k).getTime() - 86400000));
+    const q = randomQuestion(qMap[prevDay] || '');
+    qMap[k] = q;
+    persistQuestions();
+    return q;
+  }
+  function changeQuestion() {
+    const q = randomQuestion(qMap[currentKey] || '');
+    qMap[currentKey] = q;
+    persistQuestions();
+    if (db[currentKey]) {
+      db[currentKey].question = q;
+      persist();
+      if (archiveHandle) writeArchive();
+      renderHistory();
+    }
+    renderHeader();
+    $('hint').textContent = '已换一题';
   }
   function weekdayCN(k) {
     return '星期' + WEEKDAYS[parseKey(k).getDay()];
@@ -430,7 +585,7 @@
         });
       }
       if (list.length) {
-        data[k] = { question: e.question || questionFor(k), entries: list };
+        data[k] = { question: e.question || getQuestion(k), entries: list };
       } else {
         delete data[k];
       }
@@ -447,7 +602,7 @@
 
   function renderHeader() {
     $('todayDate').textContent = prettyDate(currentKey) + ' · ' + weekdayCN(currentKey);
-    $('question').textContent = questionFor(currentKey);
+    $('question').textContent = getQuestion(currentKey);
   }
 
   function renderMoods() {
@@ -603,7 +758,7 @@
 
     const q = document.createElement('div');
     q.className = 'day-q';
-    q.textContent = (e && e.question) || questionFor(k);
+    q.textContent = (e && e.question) || getQuestion(k);
 
     card.appendChild(head);
     card.appendChild(q);
@@ -693,7 +848,7 @@
     const e = db[modalKey];
     const entries = e ? e.entries : [];
     $('modalDate').textContent = prettyDate(modalKey) + ' · ' + weekdayCN(modalKey);
-    $('modalQuestion').textContent = (e && e.question) || questionFor(modalKey);
+    $('modalQuestion').textContent = (e && e.question) || getQuestion(modalKey);
     const box = $('modalNotes');
     box.innerHTML = '';
     if (!entries.length) {
@@ -762,7 +917,7 @@
       return;
     }
     const now = new Date();
-    const day = db[currentKey] || (db[currentKey] = { question: questionFor(currentKey), entries: [] });
+    const day = db[currentKey] || (db[currentKey] = { question: getQuestion(currentKey), entries: [] });
     day.entries.push({
       id: now.getTime() + '-' + Math.floor(Math.random() * 1000),
       time: hhmm(now),
@@ -782,7 +937,7 @@
     const text = $('modalInput').value.trim();
     if (!text && !modalMood) return;
     const now = new Date();
-    const day = db[modalKey] || (db[modalKey] = { question: questionFor(modalKey), entries: [] });
+    const day = db[modalKey] || (db[modalKey] = { question: getQuestion(modalKey), entries: [] });
     day.entries.push({
       id: now.getTime() + '-' + Math.floor(Math.random() * 1000),
       time: hhmm(now),
@@ -869,7 +1024,7 @@
         return '<div class="note"><div class="note-head"><span>' + time + '</span>' + mood + '</div>' + text + '</div>';
       }).join('\n');
       return '<section class="day"><div class="day-head">' + esc(k) + ' · ' + weekdayCN(k) + '</div>' +
-        '<div class="day-q">' + esc(e.question || questionFor(k)) + '</div>' + notes + '</section>';
+        '<div class="day-q">' + esc(e.question || getQuestion(k)) + '</div>' + notes + '</section>';
     }).join('\n');
 
     return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
@@ -910,7 +1065,7 @@
     keys.forEach((k) => {
       const e = db[k];
       lines.push('## ' + k + ' · ' + weekdayCN(k), '');
-      lines.push('> ' + (e.question || questionFor(k)), '');
+      lines.push('> ' + (e.question || getQuestion(k)), '');
       e.entries.forEach((n) => {
         const m = MOODS.find((x) => x.id === n.mood);
         lines.push('**' + (n.backfill ? '补记 · ' : '') + n.time + (m ? ' · ' + m.emoji + ' ' + m.label : '') + '**', '');
@@ -988,7 +1143,7 @@
         entries.push({ id: 'imp-' + key + '-' + idx, time: time, text: text, mood: mood, createdAt: 0, backfill: backfill });
       });
       if (entries.length) {
-        result[key] = { question: qEl ? qEl.textContent.trim() : questionFor(key), entries: entries };
+        result[key] = { question: qEl ? qEl.textContent.trim() : getQuestion(key), entries: entries };
       }
     });
     return result;
@@ -1071,7 +1226,7 @@
       if (!result[k].entries.length) {
         delete result[k];
       } else if (!result[k].question) {
-        result[k].question = questionFor(k);
+        result[k].question = getQuestion(k);
       }
     });
     return result;
@@ -1137,8 +1292,8 @@
       if (!src || !Array.isArray(src.entries)) return;
       const valid = src.entries.filter((n) => n && ((n.text && String(n.text).trim()) || n.mood));
       if (!valid.length) return;
-      const cur = db[k] || (db[k] = { question: src.question || questionFor(k), entries: [] });
-      if (!cur.question) cur.question = src.question || questionFor(k);
+      const cur = db[k] || (db[k] = { question: src.question || getQuestion(k), entries: [] });
+      if (!cur.question) cur.question = src.question || getQuestion(k);
       const ids = new Set(cur.entries.map((n) => n.id));
       const sigs = new Set(cur.entries.map((n) => (n.time || '') + '|' + (n.text || '')));
       valid.forEach((n) => {
@@ -1388,6 +1543,7 @@
       }
     });
     $('saveBtn').addEventListener('click', saveNote);
+    $('changeQBtn').addEventListener('click', changeQuestion);
     $('themeBtn').addEventListener('click', toggleTheme);
     $('exportHtmlBtn').addEventListener('click', exportHtml);
     $('exportMdBtn').addEventListener('click', exportMd);

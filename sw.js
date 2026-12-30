@@ -1,5 +1,5 @@
 // SparkLab 离线缓存：改了网站内容后，把下面的版本号 v1 往上加（v2、v3……）
-const CACHE_NAME = 'sparklab-site-v1';
+const CACHE_NAME = 'sparklab-site-v2';
 const ASSETS = [
   './',
   './index.html',
