@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SparkLab</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SparkLab">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root{
+    --bg:#f6f2ea;
+    --card:#fffdf9;
+    --ink:#2b2926;
+    --muted:#8a8379;
+    --line:#e7e0d4;
+    --accent:#b85c38;
+    --accent-soft:#f4e4d8;
+  }
+  html[data-theme="dark"]{
+    --bg:#1b1916;
+    --card:#25221e;
+    --ink:#e9e4da;
+    --muted:#9a9386;
+    --line:#3a352d;
+    --accent:#e0895f;
+    --accent-soft:#3a2a20;
+    color-scheme:dark;
+  }
+  [hidden]{display:none !important}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    overflow:hidden;
+  }
+  .shell{display:flex;height:100vh;height:100dvh}
+  .rail{
+    width:64px;flex:none;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    padding:14px 0;
+    background:var(--card);
+    border-right:1px solid var(--line);
+  }
+  .logo{font-size:20px;color:var(--accent);margin-bottom:6px;user-select:none}
+  .rail-btn{
+    width:42px;height:42px;border-radius:12px;
+    border:1px solid transparent;background:transparent;
+    font-size:20px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--ink);
+    transition:background .15s,border-color .15s;
+  }
+  .rail-btn:hover{border-color:var(--accent)}
+  .rail-btn.active{background:var(--accent-soft);border-color:var(--accent)}
+  .spacer{flex:1}
+  .stage{flex:1;min-width:0;position:relative}
+  .frame{width:100%;height:100%;border:none;background:var(--bg);display:block}
+  @media (max-width:600px){
+    .shell{flex-direction:column-reverse}
+    .rail{
+      width:100%;height:58px;flex-direction:row;justify-content:center;
+      border-right:none;border-top:1px solid var(--line);padding:0 10px;
+    }
+    .logo{display:none}
+    .spacer{flex:none}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <div class="logo" title="SparkLab">✦</div>
+    <button class="rail-btn active" type="button" data-tool="journal" title="每日一问" aria-label="每日一问">📝</button>
+    <button class="rail-btn" type="button" data-tool="ledger" title="极简记账" aria-label="极简记账">💰</button>
+    <div class="spacer"></div>
+    <button id="themeBtn" class="rail-btn" type="button" title="切换深色 / 浅色模式" aria-label="切换深色 / 浅色模式">🌙</button>
+  </aside>
+  <main class="stage">
+    <iframe id="frameJournal" class="frame" src="./daily-journal/index.html" title="每日一问"></iframe>
+    <iframe id="frameLedger" class="frame" src="./expense-tracker/index.html" title="极简记账" hidden></iframe>
+  </main>
+</div>
+
+<script>
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const THEME_KEY = 'sparklab.theme';
+    const TOOL_KEY = 'sparklab.activeTool';
+    const tools = { journal: 'frameJournal', ledger: 'frameLedger' };
+    let theme = loadTheme();
+    let active = 'journal';
+    try {
+      const saved = localStorage.getItem(TOOL_KEY);
+      if (saved && tools[saved]) active = saved;
+    } catch (e) {}
+
+    function loadTheme() {
+      let t = null;
+      try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
+      if (t !== 'dark' && t !== 'light') {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      return t;
+    }
+
+    function broadcastTheme() {
+      Object.keys(tools).forEach((k) => {
+        const f = $(tools[k]);
+        if (!f || !f.contentWindow) return;
+        try { f.contentWindow.postMessage({ type: 'sparklab-theme', theme: theme }, '*'); } catch (e) {}
+      });
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', theme);
+      $('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+      broadcastTheme();
+    }
+
+    function showTool(key) {
+      active = key;
+      Object.keys(tools).forEach((k) => {
+        $(tools[k]).hidden = (k !== key);
+      });
+      document.querySelectorAll('.rail-btn[data-tool]').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-tool') === key);
+      });
+      try { localStorage.setItem(TOOL_KEY, key); } catch (e) {}
+      broadcastTheme();
+    }
+
+    document.querySelectorAll('.rail-btn[data-tool]').forEach((btn) => {
+      btn.addEventListener('click', () => showTool(btn.getAttribute('data-tool')));
+    });
+    $('themeBtn').addEventListener('click', () => {
+      theme = (theme === 'dark') ? 'light' : 'dark';
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+      applyTheme();
+    });
+    Object.keys(tools).forEach((k) => {
+      $(tools[k]).addEventListener('load', broadcastTheme);
+    });
+    // 如果单独打开的模块页面改了主题，这边跟着同步
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === THEME_KEY && (ev.newValue === 'dark' || ev.newValue === 'light')) {
+        theme = ev.newValue;
+        applyTheme();
+      }
+    });
+
+    document.documentElement.setAttribute('data-theme', theme);
+    $('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+    showTool(active);
+  })();
+</script>
+<script src="sw-register.js"></script>
+</body>
+</html>
